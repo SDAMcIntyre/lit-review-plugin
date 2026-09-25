@@ -21,7 +21,7 @@ press install on the card. Reinstall the same way after each update.
 **Claude Code:** this repository is also a plugin marketplace:
 
 ```
-/plugin marketplace add <github-user>/lit-review-plugin
+/plugin marketplace add SDAMcIntyre/lit-review-plugin
 /plugin install lit-review@research-tools
 ```
 
