@@ -1,0 +1,13 @@
+# Never commit keys or project data
+.env
+.env.*
+*.env
+.research_apis.env
+lit-review/
+
+# Build output and caches
+dist/
+*.plugin
+__pycache__/
+*.pyc
+.DS_Store
