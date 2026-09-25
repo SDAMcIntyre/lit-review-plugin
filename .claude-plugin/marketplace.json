@@ -1,12 +1,15 @@
 {
   "name": "research-tools",
-  "owner": { "name": "Sarah McIntyre" },
-  "metadata": { "description": "Research workflow plugins for Claude" },
+  "owner": {
+    "name": "Sarah McIntyre"
+  },
   "plugins": [
     {
       "name": "lit-review",
+      "displayName": "Literature review",
       "source": "./plugins/lit-review",
-      "description": "Literature review workflow: queries, API searches, relevance ranking, PDF retrieval and article summaries, with volume management and a central private key file."
+      "description": "Literature review workflow: queries, API searches, relevance ranking, PDF retrieval and article summaries, with volume management and a central private key file.",
+      "category": "research"
     }
   ]
 }
