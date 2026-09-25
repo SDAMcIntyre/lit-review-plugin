@@ -15,8 +15,9 @@ for the skills, the key file and who runs which step.
 ./build.sh          # creates dist/lit-review.plugin
 ```
 
-Then drag `dist/lit-review.plugin` into a Claude conversation (or send it to Claude) and
-press install on the card. Reinstall the same way after each update.
+Then install `dist/lit-review.plugin` from *Customize -> Plugins* (upload a plugin file under
+*Personal plugins*), or attach it in a Claude conversation and ask Claude to send it back to
+you - the file card Claude sends has an install button. Reinstall the same way after each update.
 
 **Claude Code:** this repository is also a plugin marketplace:
 
