@@ -8,7 +8,7 @@
       "name": "lit-review",
       "displayName": "Literature review",
       "source": "./plugins/lit-review",
-      "description": "Literature review workflow: queries, API searches, relevance ranking, PDF retrieval and article summaries, with volume management and a central private key file.",
+      "description": "Literature review workflow: queries, API searches, relevance ranking, PDF retrieval into your own reference library, full-text appraisal by claim, and article summaries, with volume management and a per-project key file.",
       "category": "research"
     }
   ]

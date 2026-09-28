@@ -1,0 +1,17 @@
+{
+  "name": "lit-review",
+  "version": "0.7.0",
+  "description": "Literature review workflow: formulate database queries from a research question, run API searches (PubMed, Scopus, Web of Science, IEEE), manage volume by showing real counts and categories to react to, rank relevance in conversation, retrieve PDFs the way you already work (Zotero or other library, open access, your browser with the Zotero Connector), appraise the full texts by claim and strength of evidence, and write bottom-line-first summaries. API keys stay in your own key file; library folders are set per project.",
+  "author": {
+    "name": "Sarah McIntyre"
+  },
+  "keywords": [
+    "literature review",
+    "systematic search",
+    "pubmed",
+    "scopus",
+    "zotero",
+    "screening",
+    "evidence appraisal"
+  ]
+}

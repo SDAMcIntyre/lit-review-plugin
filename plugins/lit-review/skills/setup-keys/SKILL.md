@@ -1,0 +1,45 @@
+---
+name: setup-keys
+description: Sets up which API key file a lit-review project uses (PubMed/NCBI, Scopus/Elsevier, Web of Science, IEEE, Zotero, email for Unpaywall/OpenAlex) - finding the user's existing key or .env files, pointing the project at one, or creating a new one with values typed in privately - and checks the connections. Use when starting a lit-review project, when the user says "set up my API keys", "use my existing .env", "add my Scopus key", "which keys do I have", "check my literature API access", or when a lit-review command reports a missing key or no key file.
+---
+
+# Set up the project's API keys
+
+Each project records which key file it uses: `lit-review/.keyfile` holds the file's path (git-ignored). The key file itself stays wherever the user keeps it - often one central file shared by all their projects - and is never copied into the project. The plugin assumes no fixed location. Only the lit-review scripts read the key file, and only when the USER runs them in their own Terminal.
+
+## Rules
+
+- Never open, read, print or copy the key file, or any `.env` file. Claude may read `lit-review/.keyfile` (a path) and `lit-review/keyfile_candidates.txt` (paths and key NAMES only). To learn which keys exist, use `keys_setup.py show` or `check_keys.py` output.
+- Never ask for access to the folder containing a key file.
+- Never ask the user to type or paste a key into the chat - values are entered only in Terminal (`keys_setup.py new` hides the input). If a key is pasted anyway, do not repeat it; tell the user to put it in the key file and suggest rotating it.
+
+## Workflow (the user runs each command in Terminal from the project folder)
+
+1. Make sure the project has the scripts (see "Scripts in the project" below).
+2. If `lit-review/.keyfile` exists, the project is already set up: go to step 5.
+3. Offer the three routes in one question (AskUserQuestion when available), with the first as the recommendation:
+   - **Search for existing key files (Recommended)** - `python3 lit-review/scripts/keys_setup.py find`. It starts from the home folder and the cloud-storage folders (say so; `--roots <folders>` searches elsewhere instead) and looks for `.env`-style files and writes `lit-review/keyfile_candidates.txt` with each file's path, its key names and warnings (cloud-synced, inside a git repo). Read that file and present the candidates briefly. Recommend the one with the most relevant keys that is outside synced folders and repositories.
+   - **Use a file at a known path** - the user gives the path.
+   - **Create a new key file** - the user types values in Terminal, hidden.
+4. Apply the choice:
+   - Good candidate or known path: `python3 lit-review/scripts/keys_setup.py use <number or "path">`.
+   - The best candidate sits in a cloud-synced folder or a git repository (e.g. a project `.env` in OneDrive): recommend creating a central file from it instead, somewhere outside synced folders and repositories, and let the user choose the location (e.g. a file in their home folder). `python3 lit-review/scripts/keys_setup.py new "<new path>" --from <number or "path">` copies all its keys (nothing else is added or opened).
+   - Option 3, new file from scratch: `python3 lit-review/scripts/keys_setup.py new "<path>"`. It creates the file with an empty `KEY=` line (and a one-line description) for each lit-review key and opens it in the user's text editor; they fill in the values they have, save and close. Empty entries are ignored. If they prefer typing values into Terminal (hidden), add `--ask`.
+   Each of these records the path in `lit-review/.keyfile`, sets permissions to 600, and prints the key names found.
+5. Check: `python3 lit-review/scripts/check_keys.py --ping` - key names and HTTP status per service, never values. Mention only missing keys that this project needs (e.g. Zotero keys when the user wants Zotero PDFs), point to `references/getting-keys.md` for how to get them, and tell the user to add them by editing the key file in a text editor (or run `keys_setup.py new "<same path>"`, which adds empty lines only for the missing lit-review keys and opens the file).
+
+The same key file can serve every project: in the next project, `find` lists it, and `use` points that project at it.
+
+Next, record where the user's papers live (reference manager, library folders) with the setup-library skill. Folder locations never go into the key file.
+
+Report in the standard format (manage-volume `references/status-report.md`).
+
+## Interpreting --ping
+
+- `HTTP 200` - working.
+- `HTTP 401/403` - key wrong, expired or not entitled. Scopus and WoS keys are often tied to the institution's network: retry on campus or VPN.
+- `FAILED ... ConnectionError` - no network route to that service from the user's computer (VPN, firewall, proxy).
+
+## Scripts in the project
+
+The scripts ship in the plugin's `scripts/` folder: `${CLAUDE_PLUGIN_ROOT}/scripts/`, i.e. two levels above this SKILL.md (`<this skill's base directory>/../../scripts/`) if the variable is not expanded. Users cannot easily find that folder, so copy all its files into the project as `lit-review/scripts/` (read each file there and write it into the project folder). If `lit-review/scripts/VERSION` exists and matches the plugin's `scripts/VERSION`, skip the copy; if it is older, overwrite the script files. The user needs Python 3 with the packages in `requirements.txt` (`python3 -m pip install -r lit-review/scripts/requirements.txt`, inside their conda/venv environment if they use one). The commands are written for macOS/Linux; on Windows use `py -3` instead of `python3`.

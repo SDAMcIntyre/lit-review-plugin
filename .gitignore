@@ -3,7 +3,7 @@
 .env.*
 *.env
 .research_apis.env
-lit-review/
+/lit-review/
 
 # Build output and caches
 dist/

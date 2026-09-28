@@ -1,5 +1,71 @@
 # Changelog
 
+## 0.7.0 - 2026-09-26
+- New skill setup-library + `library_setup.py`: records per project (`lit-review/library.json`,
+  git-ignored) which reference manager is used, stored vs linked files, the linked-files folder,
+  the file-naming scheme, collection, extra PDF folders and library proxy; `detect` reads Zotero's
+  own settings (including ZotMoov / Attanger / ZotFile). No folder paths are hard-coded;
+  `ZOTERO_STORAGE_DIR` moved out of the key file (issues 1, 17).
+- `fetch_pdfs.py`: new `library` source (library folders, by file name; `--deep-scan` by first
+  pages); Zotero via Web API or the local API; linked files with `attachments:` paths are now
+  resolved; PDFs already in the library are referenced where they are, never copied (issue 18);
+  new PDFs are saved into the linked-files folder with the user's naming scheme; writes
+  `lit-review/zotero_import.ris` (new items with PDF links, skipping items already in Zotero),
+  `attach_to_zotero.md`, `dois_to_add.txt`; `--offline`, `--mark-imported`, `--root NAME=PATH`.
+  `pdf_status.csv` now has root / path / in_library columns (old files are converted) (issues 5, 16).
+- New `open_papers.py`: opens missing papers in the user's own browser (direct publisher PDF
+  links, proxy prefix), one at a time or in groups, optional Zotero local-API check (issues 13, 15).
+  retrieve-pdfs prefers Claude in Chrome over the built-in browser and documents Zotero's
+  Add Item by Identifier + Find Available PDF route (issues 4, 14).
+- New skill appraise-evidence + `claims.py`: full-text relevance score (new `fulltext` stage in
+  `rank_helper.py`, abstract score kept, change recorded), claims, paper-to-claim links with
+  direction, method, relative strength and unique contribution, combined strength per claim
+  (issues 9-12).
+- summarise-articles: bottom-line-first template separating what the data show, what the authors
+  conclude and Claude's assessment; abbreviations spelled out; brief method explanations with a
+  shared `glossary.md`; `compile_summaries.py` groups by claim and writes a combined `ALL.md`
+  that opens with the glossary (issues 3, 6, 7, 8).
+- One standard status-report format for all skills (manage-volume `references/status-report.md`)
+  (issue 2).
+- Fixes: `build_corpus.py --enrich` sent the OpenAlex API key to CrossRef; `pdf_to_text.py` now
+  reports unreachable/failed PDFs and exits with an error; `rank_helper.py qc-compare` read
+  priority-stage files wrongly; user agent took its version from a hard-coded string.
+- Fixes from the full review of 0.7.0 (before release):
+  - fetch_pdfs: missing papers are always re-checked in Zotero and the library folders; network/server
+    errors give status `retry` instead of a permanent "missing"; a Zotero index failure stops the run
+    (no unchecked import file); deleted Zotero items are dropped from the index; items offered for
+    import are re-checked; `.PDF` files found; status saved after every record; no second copy of
+    Zotero-stored files in the linked folder; `dois_to_add.txt` leaves out items Zotero already has;
+    library files Zotero does not link to are offered for attaching.
+  - build_corpus: refuses to write when records with decisions would disappear (`--allow-drop`);
+    stops on unreadable .bib (no bibtexparser) or empty-result files; reads RIS saved as .txt;
+    same title + year with different DOIs are no longer merged; Scopus/WoS document types kept
+    (so the pre-filter can exclude editorials, letters, errata).
+  - lit_search: early-ended downloads stay `.part` and are retried; PubMed query errors reported;
+    Scopus STANDARD view flagged; redirects never followed with keys; non-zero exit on failures.
+  - rank_helper: stopping-rule batches no longer merge across re-exports; title-stopped records not
+    re-exported; `--include-excluded` respects title decisions; fulltext QC reads the text; `apply`
+    exits with an error when lines are skipped.
+  - _keys: key files with a BOM or `KEY="value" # comment` read correctly; a missing
+    RESEARCH_APIS_ENV file is an error. keys_setup `new` also opens the file for empty lines left
+    from before. pdf_to_text: one damaged PDF no longer stops the batch. compile_summaries: stops
+    on unknown claim ids or duplicate summary ids. open_papers: uses the default browser unless one
+    is set; Zotero check matches by DOI/title.
+
+## 0.6.0 - 2026-09-25
+- Key setup is now per project and assumes no fixed location: `keys_setup.py` finds existing
+  key/.env files (names only), points the project at one (`lit-review/.keyfile`), or creates a
+  new file by copying an old one (`--from`), or a fresh file with empty `KEY=` lines opened in
+  your text editor (`--ask` for hidden typed input instead). Replaces setup_keys.sh.
+- `_keys.py` reads only the project's chosen file (or `RESEARCH_APIS_ENV` as an override).
+- Fixed `.gitignore`, which accidentally excluded the plugin folder from the repository.
+
+## 0.5.1 - 2026-09-25
+- setup-keys: checks for an existing key file first instead of asking for keys; recommends
+  migrating from an existing project .env.
+- setup_keys.sh: migrates only the keys lit-review uses (lists skipped ones; --all copies everything).
+- check_keys.py: tells you how to create the key file when none is found.
+
 ## 0.5.0 - 2026-09-25
 First version in this repository.
 - Skills: setup-keys, formulate-queries, run-search, manage-volume, rank-relevance, retrieve-pdfs, summarise-articles.

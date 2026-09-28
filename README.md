@@ -40,7 +40,8 @@ Projects pick up new script versions automatically: Claude compares
 
 ## Security
 
-API keys live only in `~/.research_apis.env` on your computer (see the setup-keys skill).
+API keys are never stored in the plugin or in projects: each project only records the path
+of a key file you choose (see the setup-keys skill).
 `.gitignore` blocks `.env` files, the key file and project `lit-review/` data folders from
 being committed.
 
