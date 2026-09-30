@@ -12,6 +12,14 @@ if n > 500:
 v = open("plugins/lit-review/scripts/VERSION", encoding="utf-8").read().strip()
 if m.get("version") != v:
     sys.exit(f"plugin.json version {m.get('version')} differs from scripts/VERSION {v} - keep them equal.")
+import pathlib, re
+for sk in sorted(pathlib.Path("plugins/lit-review/skills").glob("*/SKILL.md")):
+    fm = re.match(r"---\n(.*?)\n---\n", sk.read_text(encoding="utf-8"), re.S)
+    meta = dict(re.findall(r"^(\w+): (.*)$", fm.group(1), re.M)) if fm else {}
+    if meta.get("name") != sk.parent.name or not meta.get("description"):
+        sys.exit(f"{sk}: front matter needs name: {sk.parent.name} and a description")
+    if len(meta["description"]) > 1024:
+        sys.exit(f"{sk}: description is {len(meta['description'])} characters - skills allow at most 1024.")
 EOF
 mkdir -p dist
 rm -f dist/lit-review.plugin

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.1 - 2026-09-30
+- New entry skill literature-review: triggers on plain requests such as "search academic literature
+  to find what people have proposed about ..." or "find papers on ...", checks the project's state,
+  recommends a full review or a quick scan, and hands over to the right step. formulate-queries
+  triggers on "literature search" too. Previously a request like that triggered no lit-review skill.
+- Shorter plugin description (the desktop app allows at most 500 characters); build.sh now checks
+  the plugin description, the version match and each skill's front matter before packaging.
+
 ## 0.7.0 - 2026-09-26
 - New skill setup-library + `library_setup.py`: records per project (`lit-review/library.json`,
   git-ignored) which reference manager is used, stored vs linked files, the linked-files folder,

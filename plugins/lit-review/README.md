@@ -8,6 +8,7 @@ the API calls. No Anthropic API key or API billing is needed.
 
 | Skill | What it does |
 |---|---|
+| literature-review | Start here: triggers on plain requests to search the literature on a topic, checks the project's state, recommends full review vs quick scan, and hands over to the next step |
 | setup-keys | Points the project at your API key file (find / use / create) and tests each API |
 | setup-library | Records where your papers live: Zotero (stored or linked files, naming scheme, collection), EndNote/Mendeley/PDF folders, library proxy |
 | formulate-queries | Research question -> concepts -> database-specific queries (`queries.json`) + `protocol.md` |

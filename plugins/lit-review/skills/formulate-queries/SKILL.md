@@ -1,6 +1,6 @@
 ---
 name: formulate-queries
-description: Turns a research question into a search protocol and database-specific Boolean queries (PubMed, Scopus, Web of Science, IEEE Xplore, plus manual strings for ACM, CINAHL, PsycINFO, Google Scholar), saved as a queries.json the search script can run. Use when the user says "formulate search queries", "build a search strategy", "turn my research question into queries", "which databases should I search", "refine this query", "add synonyms", or starts a new literature review, scoping review or systematic search.
+description: Turns a research question into a search protocol and database-specific Boolean queries (PubMed, Scopus, Web of Science, IEEE Xplore, plus manual strings for ACM, CINAHL, PsycINFO, Google Scholar), saved as a queries.json the search script can run. Use when the user says "formulate search queries", "build a search strategy", "turn my research question into queries", "which databases should I search", "refine this query", "add synonyms", "what search terms should I use", or starts a new literature review, scoping review, systematic search or literature search on a topic (the literature-review skill routes plain "find papers on ..." requests here).
 ---
 
 # Formulate search queries from a research question
