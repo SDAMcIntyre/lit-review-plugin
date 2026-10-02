@@ -1,6 +1,6 @@
 {
   "name": "lit-review",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Literature review workflow: turn a research question into database queries, run API searches (PubMed, Scopus, Web of Science, IEEE), manage volume with real counts and categories, rank relevance in conversation, retrieve PDFs into your own reference library, appraise full texts by claim and strength of evidence, and write bottom-line-first summaries. API keys stay in your own key file.",
   "author": {
     "name": "Sarah McIntyre"

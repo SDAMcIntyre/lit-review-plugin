@@ -15,6 +15,7 @@ the API calls. No Anthropic API key or API billing is needed.
 | run-search | Hit counts, downloads results, merges + de-duplicates into `corpus.csv`, fills abstracts |
 | manage-volume | No limits asked up front: at each stage shows the real count, effort, a category breakdown with examples and a recommendation; applies the reduction chosen. Also holds the standard status-report format |
 | rank-relevance | Pre-filter, title pre-screen and abstract scoring in keyword-priority order, with stopping rule, subagents and blind QC; capped shortlist |
+| chase-citations | Backward and forward citation chasing from the shortlist via OpenAlex (forward filtered by the project's topic terms); new records merge into the corpus for screening |
 | retrieve-pdfs | Your library -> Unpaywall/OpenAlex/Europe PMC -> Elsevier (entitled) -> your browser with the Zotero Connector -> checklist; new PDFs saved into your library folder with your naming scheme, plus a Zotero import file |
 | appraise-evidence | Full-text relevance re-score, claims, paper-to-claim links with contribution and relative strength, combined strength per claim (triangulation) |
 | summarise-articles | Bottom-line-first summaries separating data, authors' conclusions and Claude's assessment; shared glossary; evidence table and combined file grouped by claim |
@@ -47,7 +48,7 @@ confirm. No folder on your computer is hard-coded anywhere.
 | keys_setup.py, check_keys.py, library_setup.py detect | library_setup.py set / show |
 | lit_search.py (counts, samples, downloads) | build_corpus.py without --enrich, prefilter.py, categorise.py |
 | build_corpus.py --enrich | rank_helper.py (screening, full-text scores), claims.py |
-| fetch_pdfs.py, open_papers.py | pdf_to_text.py, compile_summaries.py, fetch_pdfs.py --offline / --inbox-only / --mark-imported |
+| fetch_pdfs.py, open_papers.py, citation_chase.py | pdf_to_text.py, compile_summaries.py, fetch_pdfs.py --offline / --inbox-only / --mark-imported |
 
 Claude copies the scripts into each project as `lit-review/scripts/` so the commands are
 short and the exact versions used are kept with the project.

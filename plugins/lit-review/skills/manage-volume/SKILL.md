@@ -34,6 +34,7 @@ Which options fit which check-in:
 | Corpus built | pre-filter (C), then categories (H), revise queries (A) |
 | Screening effort | title pre-screen + prioritised screening with stopping rule (D), parallel helpers (E) |
 | Shortlist | categories by reading (H), priority pass (F) |
+| Citation chase results | pre-filter (C), categories (H), then screening (D) - as for the corpus |
 | Full-text appraisal | full-text scores decide who gets a full summary (appraise-evidence skill) |
 | Summaries | tiered summaries (G), parallel helpers (E) |
 

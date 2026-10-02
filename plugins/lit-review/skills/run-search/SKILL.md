@@ -7,7 +7,7 @@ description: Prepares and hands the user the Terminal commands that run literatu
 
 ## Division of work (hand-off mode)
 
-Any step that uses API keys, the internet or the user's own computer is run by the USER in their own Terminal. Claude prepares the inputs, gives the exact command, and then reads and checks the output files. Claude never runs `lit_search.py`, `build_corpus.py --enrich`, `fetch_pdfs.py` (except `--offline` / `--inbox-only` / `--mark-imported`), `open_papers.py`, `library_setup.py detect`, `keys_setup.py` or `check_keys.py`, and never asks for access to the key file. The one exception: the user explicitly says this session runs in a terminal on their own computer (e.g. Claude Code) and asks Claude to run these commands itself. Never read the key file or any project `.env` either way.
+Any step that uses API keys, the internet or the user's own computer is run by the USER in their own Terminal. Claude prepares the inputs, gives the exact command, and then reads and checks the output files. Claude never runs `lit_search.py`, `build_corpus.py --enrich`, `fetch_pdfs.py` (except `--offline` / `--inbox-only` / `--mark-imported`), `open_papers.py`, `citation_chase.py`, `library_setup.py detect`, `keys_setup.py` or `check_keys.py`, and never asks for access to the key file. The one exception: the user explicitly says this session runs in a terminal on their own computer (e.g. Claude Code) and asks Claude to run these commands itself. Never read the key file or any project `.env` either way.
 
 Offline steps - `build_corpus.py` without `--enrich`, `prefilter.py`, `categorise.py`, `rank_helper.py`, `library_setup.py set/show`, `pdf_to_text.py`, `claims.py`, `compile_summaries.py`, `fetch_pdfs.py --offline` / `--inbox-only` / `--mark-imported` - Claude runs itself in the project folder.
 
@@ -30,7 +30,8 @@ lit-review/
   library.json       where the user's papers live (setup-library) - git-ignored
   protocol.md        research question, criteria, rubric, claims (formulate-queries skill)
   queries.json       queries to run
-  exports/           API results: <id>.nbib (PubMed) / <id>.ris + search_log.csv
+  exports/           API results: <id>.nbib (PubMed) / <id>.ris + search_log.csv; C-chase_*.ris + C-chase_log.md
+  chase_filter.json  forward citation-chase filter (chase-citations)
   manual/            user's manual exports (.ris / .bib / .nbib)
   corpus.csv         merged, de-duplicated records - later steps add columns to it
   shortlist.csv      ranked shortlist (rank-relevance)

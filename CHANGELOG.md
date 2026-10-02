@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.2 - 2026-09-30
+- New skill chase-citations + `citation_chase.py` (from a project run): backward (references shared
+  by >= N shortlisted papers) and forward (citing works) chasing via OpenAlex; the forward filter
+  is per project (`lit-review/chase_filter.json`, categories.json term syntax) instead of
+  hard-coded terms; works already in the corpus are skipped (same DOI/title matching as
+  build_corpus); OpenAlex types kept so the pre-filter can exclude editorials/errata; stops when no
+  seed is found; redirects not followed with the API key. literature-review and rank-relevance
+  offer it after the first shortlist.
+
 ## 0.7.1 - 2026-09-30
 - New entry skill literature-review: triggers on plain requests such as "search academic literature
   to find what people have proposed about ..." or "find papers on ...", checks the project's state,
