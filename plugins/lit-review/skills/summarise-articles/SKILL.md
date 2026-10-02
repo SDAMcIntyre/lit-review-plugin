@@ -74,3 +74,20 @@ Report in the standard format (manage-volume `references/status-report.md`), bot
 - which papers the user should read in full first
 
 Offer a fuller narrative synthesis as a document if they want one, organised by claim.
+
+## 5. Half-page narrative summary
+
+After the compile and the synthesis note, write this without being asked, in this form from the first draft. It covers the whole review; narrow it only if the user asks. Work only from `claims.json` / `claim_links.csv`, `protocol.md` and the summaries in `lit-review/summaries/`; do not reopen the PDFs. State the as-of date and paper counts. Save it as `lit-review/narrative_summary.md` and say where it is.
+
+**Register: scientific, for a specialist reader.** Do not simplify it into a lay-audience piece unless asked; if the user does ask for plain language, keep the author-year citations and the scientific terms. Use no internal labels (C1, C2, claim numbers). State each claim in words and give the evidence for it.
+
+**Length and layout.** About 450-550 words, as plain paragraphs with no bullets or table. Use this order:
+
+1. **Title** that names the question being asked (e.g. "Central construction of inverted-U velocity tuning: what the literature shows"), not the review's internal status.
+2. **Framing** (two or three sentences): the phenomenon, the usual explanation, and the alternative being tested.
+3. **One short paragraph per claim, strongest first.** Open each with the claim in plain words and its strength ("well established", "consistent across studies", "moderate", "limited"). Follow with the evidence in author-year form (Kuenzel et al., 2015), naming the most direct designs (same-cell recordings, bidirectional manipulation, pathway silencing). Give numbers where a paper has a key one (e.g. 15.4% to 5.8%) and the number of laboratories or papers that agree. Spell out abbreviations at first use (e.g. excitatory/inhibitory (E/I)).
+4. **Dissent and exceptions** named with their citation and reason, in the paragraph they qualify, e.g. "Barone et al. (1996) is a partial exception: ...".
+5. **Narrowing evidence.** Say where the evidence thins towards the review question: what has not been measured, in which preparation, skin type, speed range or population, and which interpretations are disputed and why.
+6. **Closing "Conclusion."** Two sentences: what is established, and what no study has yet tested.
+
+Every sentence must trace to a summary or the claims table; if a number or citation is not there, leave it out.
