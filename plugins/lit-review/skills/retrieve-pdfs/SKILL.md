@@ -1,6 +1,6 @@
 ---
 name: retrieve-pdfs
-description: Gets full-text PDFs for shortlisted papers the way the user already works - first from their reference library (Zotero, or EndNote/Mendeley/PDF folders), then legal open-access copies (Unpaywall, OpenAlex, Europe PMC), subscription full text via the Elsevier API when entitled, then the user's own browser (a Terminal script, or Claude in Chrome) with the Zotero Connector, and finally a checklist - saving new PDFs into the user's library folder with their naming scheme and giving them a Zotero import file. Use when the user says "get the PDFs", "download the full texts", "find the papers in my Zotero", "which PDFs are missing", "add them to Zotero", or "I've saved the PDFs".
+description: Gets full-text PDFs for shortlisted papers the way the user already works - first from their reference library (Zotero, or EndNote/Mendeley/PDF folders), then legal open-access copies (Unpaywall, OpenAlex, Europe PMC), subscription full text via the Elsevier API when entitled, then the user's own browser (Claude in Chrome saving to Downloads, which the script then files; the Zotero Connector only as a last resort), and finally a checklist - saving new PDFs into the user's library with their naming scheme and pushing new items into Zotero without an import dialog. Use when the user says "get the PDFs", "download the full texts", "find the papers in my Zotero", "which PDFs are missing", "add them to Zotero", or "I've saved the PDFs".
 ---
 
 # Retrieve full-text PDFs
@@ -42,7 +42,15 @@ When the user says it has finished, read `lit-review/pdfs/pdf_status.csv` and re
 
 ## 2. Get the new items into Zotero
 
-When `lit-review/zotero_import.ris` exists, it holds the items whose PDFs were newly saved and are not in Zotero yet, with full metadata and a link to each PDF. Items that were already in Zotero (matched by DOI/title) are left out, so they are not duplicated. **Send it to the user as a file card they can download and open** (e.g. SendUserFile, or the session's present-file tool) - never just name the path. Tell them in the same message:
+Do not use Zotero's Add Item by Identifier (the magic wand): its box is single-line, so a pasted list may only take the first DOI. And do not point an import's `L1` link at a PDF that is already inside the linked-files folder: tested with Zotero 10.0.4, Zotero copies it again as a second, renamed file (a duplicate).
+
+**Push (Recommended).** Hand over `fetch_pdfs.py ... --push-zotero` (Zotero running, local API on). It imports every shortlisted paper Zotero does not have, with full metadata, into the collection **currently selected in Zotero** - no Import dialog (Zotero's local `/connector/import`). Tell the user to select the project collection in Zotero first; the script prints the selected collection and asks to confirm (`--yes` skips the question). With `--push-zotero`:
+
+- New downloads are kept in `lit-review/pdfs/` (staged) and given to Zotero in the import; Zotero copies them into the library with its own file naming. The next run finds the items, and deletes the staged copies.
+- Papers with no PDF yet are imported as metadata-only items. Importing does **not** make Zotero look for PDFs (tested). Tell the user to select the new items in Zotero > right-click > **Find Available PDF**, then rerun the script. Items are never created twice: only papers Zotero was checked not to have are sent, and sent ids are kept in `pdfs/.zotero_pushed.json`.
+- PDFs that were already saved into the linked folder by an earlier run are not linked in the import (it would duplicate them); they end up in `attach_to_zotero.md`.
+
+**Manual import (without `--push-zotero`).** When `lit-review/zotero_import.ris` exists, it holds the items whose PDFs were newly saved and are not in Zotero yet, with metadata and a link to each PDF. Items already in Zotero are left out. **Send it to the user as a file card they can download and open** (e.g. SendUserFile, or the session's present-file tool) - never just name the path. Tell them in the same message:
 
 - Zotero > File > Import... > pick the file.
 - Tick "Place imported collections and items into new collection" and rename the new collection to `<collection from library.json>` afterwards.
@@ -58,18 +66,20 @@ These option names are from Zotero 7 and have not been checked against every ver
 
 ## 3. The rest: the user's browser
 
-For papers still missing, the user's own browser works best: they are usually signed in to the library there, and the Zotero Connector saves the item and PDF the way their library is set up. Recommend a route by number, in one question:
+`missing_pdfs.md` has two parts. **"Free copy exists, but it needs a browser"** comes first: Unpaywall, OpenAlex or Europe PMC know an open-access copy (often PubMed Central), but the site answers a script with a check page instead of the PDF. These need no login and no Zotero Connector. Then the other missing papers.
 
-- **`open_papers.py` (Recommended, any number)** - hand over `python3 lit-review/scripts/open_papers.py lit-review/shortlist.csv` (add `--tabs 5` to open five at a time, `--check-zotero` with the local API to confirm each save). It opens each paper at the publisher's direct PDF link when known, else its DOI, through `proxy_prefix`. The user clicks the Connector and presses Enter for the next. It costs no Claude time.
-- **Claude opens them in Chrome** (up to ~20 papers) - check whether the Claude in Chrome tools respond (list its tabs). If they do, use Chrome, since that is where the user's login and Connector are. Otherwise use the built-in browser, where the login may have to be done once and the Connector is not available. Open each DOI or direct link (`missing_pdfs.md` lists both), then ask the user to click the Connector. If a login is needed, the user signs in - never enter credentials. Stop and switch routes if a site blocks automation or shows a CAPTCHA.
-- **Zotero's built-in lookup** - in Zotero, Add Item by Identifier (the magic-wand button) accepts the whole list in `lit-review/pdfs/dois_to_add.txt` at once. Then select the new items > right-click > Find Available PDF. With the library proxy set up in Zotero, this often finds subscription PDFs too. Items already in Zotero are marked "yes (no PDF)" in `pdf_status.csv` - for those use only Find Available PDF.
-- **The user downloads them from the list** - `missing_pdfs.md` has a checkbox list with links.
+Prefer, in this order:
 
-Direct PDF links come from the publisher patterns in `scripts/_publishers.py` (Wiley, Springer, Taylor & Francis, SAGE, ACM). They are unverified: if one fails, rerun with `--doi-only` and tell the user so the pattern can be fixed.
+1. **Claude opens them in the user's Chrome** (any number up to ~20; check that the Claude in Chrome tools respond - list its tabs). Keep the user's own tabs out of it: ask them to open a new, empty Chrome window first (and close any earlier Claude tab group). Then call the tabs context tool with `createIfEmpty: true` - tested: the tab group is created in that new window, and tabs opened later stay there even when another window has focus. Close the tabs you opened when done. Open each free-copy link (the PMC article page, then its PDF link). Chrome saves a PDF to Downloads without asking unless the user has "Ask where to save each file before downloading" on - check this once. Then hand over `fetch_pdfs.py lit-review/shortlist.csv --out lit-review/pdfs --inbox ~/Downloads` (add `--push-zotero` if pushing). It reads the first page of PDFs changed in the last 3 days (`--inbox-days`), matches them by DOI or title, moves the matches into the library (or staging), and leaves every other file alone. Do not use the in-app browser for downloads: each download opens a "Save as" window the user must confirm, and it cannot be switched off.
+2. **The user downloads them from the list** - the checkbox list in `missing_pdfs.md`, then `--inbox ~/Downloads`.
+3. **Subscription papers**: `open_papers.py` (any number; `--tabs 5` opens five at a time, `--check-zotero` with the local API confirms each save) opens each paper at the publisher's direct PDF link when known, else its DOI, through `proxy_prefix`, for the user to save from their signed-in browser.
+4. **Last resort: the Zotero Connector** in the user's browser - saves the item and PDF, but often duplicates an item already in Zotero (merge under Duplicate Items). Use it only for papers the routes above cannot get. If a login is needed, the user signs in - never enter credentials. Stop and switch routes if a site blocks automation or shows a CAPTCHA.
 
-When the user says they have saved papers, hand over `fetch_pdfs.py ... --sources zotero library` (or run `--offline` yourself when you can see the library folders), then report.
+Direct PDF links come from the publisher patterns in `scripts/_publishers.py` (Wiley, Springer, Taylor & Francis, SAGE, ACM). They are unverified: if one fails, rerun `open_papers.py` with `--doi-only` and tell the user so the pattern can be fixed.
 
-**No library (`manager: none`)**: the user drops downloads into `lit-review/pdfs/inbox/` (any file name). Run `fetch_pdfs.py lit-review/shortlist.csv --out lit-review/pdfs --inbox-only` yourself. Unmatched files are listed - if a file clearly belongs to a record (check its first page), rename it to `<id>.pdf` in `lit-review/pdfs/`. Extra copies go to `inbox/already_have/`.
+When the user says they have saved papers, hand over `fetch_pdfs.py ... --sources zotero library --inbox ~/Downloads` (or run `--offline --inbox ~/Downloads` yourself when you can see both folders), then report.
+
+**No library (`manager: none`)**: the user drops downloads into `lit-review/pdfs/inbox/` (any file name), or leaves them in Downloads with `--inbox ~/Downloads`. Run `fetch_pdfs.py lit-review/shortlist.csv --out lit-review/pdfs --inbox-only` yourself. Unmatched files in `inbox/` are listed - if a file clearly belongs to a record (check its first page), rename it to `<id>.pdf` in `lit-review/pdfs/`. Extra copies go to `inbox/already_have/`.
 
 ## 4. Hand-off
 

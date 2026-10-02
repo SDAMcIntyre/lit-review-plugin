@@ -28,9 +28,15 @@ Usage (from the project root):
 
 --offline uses only the library folders and the inbox: no keys, no internet.
 --inbox-only only matches files dropped into <out>/inbox/ (projects without a library).
+--inbox DIR  also picks up PDFs you saved in DIR (e.g. ~/Downloads), changed in the last
+             --inbox-days (3) days: matched by DOI/title on the first page and moved into the
+             library; every other file is left alone.
+--push-zotero imports the shortlisted papers Zotero does not have into the collection selected in
+             Zotero (local server, no import dialog); asks first (--yes to skip). New PDFs wait in
+             <out> and Zotero copies them in; run again after Find Available PDF.
 
 Outputs in <out>/: pdf_status.csv (id, status, source, root, path, in_library, note),
-missing_pdfs.md (links to open), dois_to_add.txt (for Zotero's Add Item by Identifier),
+missing_pdfs.md (links to open; papers with a free copy that needs a browser come first), dois_to_add.txt,
 and - when new PDFs are not in Zotero yet - lit-review/zotero_import.ris (items with links
 to their PDFs, for File > Import) and attach_to_zotero.md (PDFs for items that are already
 in Zotero but had no PDF).
@@ -159,8 +165,9 @@ class Hit:
     """A source result: new bytes to save, or an existing file to reference in place."""
 
     def __init__(self, info: str, data: bytes | None = None, path: Path | None = None,
-                 in_zotero: bool = False):
+                 in_zotero: bool = False, oa_urls: list[str] | None = None):
         self.info, self.data, self.path, self.in_zotero = info, data, path, in_zotero
+        self.oa_urls = oa_urls or []  # an open-access copy exists here but the script could not download it
 
 
 # ------------------------------------------------------------------ Zotero
@@ -373,13 +380,16 @@ def unpaywall(rec):
         return None
     j = r.json()
     locs = ([j["best_oa_location"]] if j.get("best_oa_location") else []) + (j.get("oa_locations") or [])
+    blocked = []
     for loc in locs:
-        for u in (loc.get("url_for_pdf"), loc.get("url")):
+        for u in (loc.get("url"), loc.get("url_for_pdf")):  # landing page first: it is what a person opens
             if u:
                 data = get_pdf(u)
                 if data:
                     return Hit(f"unpaywall:{u}", data=data)
-    return Hit("unpaywall: no OA copy" if not locs else "unpaywall: OA links did not return a PDF")
+                blocked.append(u)
+    return Hit("unpaywall: no OA copy" if not locs else "unpaywall: OA links did not return a PDF",
+               oa_urls=list(dict.fromkeys(blocked)))
 
 
 def openalex(rec):
@@ -394,11 +404,12 @@ def openalex(rec):
         return None
     j = r.json()
     urls = [loc.get("pdf_url") for loc in ([j.get("best_oa_location") or {}] + (j.get("locations") or []))]
-    for u in dict.fromkeys(u for u in urls if u):
+    urls = list(dict.fromkeys(u for u in urls if u))
+    for u in urls:
         data = get_pdf(u)
         if data:
             return Hit(f"openalex:{u}", data=data)
-    return None
+    return Hit("openalex: OA links did not return a PDF", oa_urls=urls) if urls else None
 
 
 def europepmc(rec):
@@ -410,13 +421,15 @@ def europepmc(rec):
               params={"query": q, "format": "json", "resultType": "lite"}, timeout=30)
     if r.status_code != 200:
         return None
+    blocked = []
     for hit in r.json().get("resultList", {}).get("result", []):
         pmcid = hit.get("pmcid")
         if pmcid and hit.get("isOpenAccess") == "Y":
             data = get_pdf(f"https://europepmc.org/articles/{pmcid}?pdf=render")
             if data:
                 return Hit(f"europepmc:{pmcid}", data=data)
-    return None
+            blocked.append(f"https://pmc.ncbi.nlm.nih.gov/articles/{pmcid}/")
+    return Hit("europepmc: PMC copy exists but did not download", oa_urls=blocked) if blocked else None
 
 
 def elsevier(rec):
@@ -436,16 +449,23 @@ def elsevier(rec):
 
 
 # ------------------------------------------------------------------ manual inbox
-def match_inbox(inbox: Path, recs: list[dict], have: set[str]) -> list[tuple[str, Path]]:
-    """(record id, file) for PDFs dropped into the inbox; extra copies go to inbox/already_have/."""
+def match_inbox(inbox: Path, recs: list[dict], have: set[str], days: float = 0) -> list[tuple[str, Path]]:
+    """(record id, file) for PDFs dropped into the inbox; extra copies go to inbox/already_have/.
+
+    days > 0 is for a folder that is not ours (Downloads): only PDFs changed within that many days are
+    read, only DOI/title matches count (not the file name), and files are never moved aside or reported
+    when they match nothing."""
     matched: list[tuple[str, Path]] = []
     if not inbox.is_dir():
         return matched
+    external = days > 0
+    cutoff = time.time() - days * 86400
     by_doi = {ndoi(r.get("doi", "")): r["id"] for r in recs if ndoi(r.get("doi", ""))}
     titles = [(ntitle(r.get("title", "")), r["id"]) for r in recs if len(ntitle(r.get("title", ""))) > 20]
     ids = {r["id"] for r in recs}
-    for p in sorted(x for x in inbox.iterdir() if x.is_file() and x.suffix.lower() == ".pdf"):
-        rid = p.stem if p.stem in ids else None
+    for p in sorted(x for x in inbox.iterdir() if x.is_file() and x.suffix.lower() == ".pdf"
+                    and (not external or x.stat().st_mtime >= cutoff)):
+        rid = p.stem if (p.stem in ids and not external) else None
         text = ""
         if not rid:
             text = pdf_text(p)
@@ -457,7 +477,10 @@ def match_inbox(inbox: Path, recs: list[dict], have: set[str]) -> list[tuple[str
             nt = ntitle(text[:6000])
             rid = next((i for t, i in titles if t in nt), None)
         if not rid:
-            print(f"  inbox: {p.name} - could not match to a record (rename it to <id>.pdf)")
+            if not external:
+                print(f"  inbox: {p.name} - could not match to a record (rename it to <id>.pdf)")
+        elif external and (rid in have or rid in {m[0] for m in matched}):
+            print(f"  {inbox.name}: {p.name} - {rid} already has a PDF; left where it is")
         elif rid in have or rid in {m[0] for m in matched}:
             park = inbox / "already_have"
             park.mkdir(exist_ok=True)
@@ -495,6 +518,56 @@ def write_ris(path: Path, recs: list[dict], files: dict[str, Path]) -> None:
     path.write_text("\n\n".join(out) + "\n", encoding="utf-8")
 
 
+# ------------------------------------------------------------------ push to Zotero (no import dialog)
+ZOTERO_LOCAL = "http://localhost:23119"
+
+
+def zotero_local(path: str, body: bytes, ctype: str, timeout: int = 120) -> tuple[int, bytes]:
+    """POST to Zotero's own connector server (urllib: no proxy settings involved)."""
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request(ZOTERO_LOCAL + path, data=body, method="POST",
+                                 headers={"Content-Type": ctype, "X-Zotero-Connector-API-Version": "3"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+    except OSError as e:
+        sys.exit(f"Zotero is not reachable on {ZOTERO_LOCAL} ({e}). Start Zotero and try again.")
+
+
+def push_to_zotero(ris: Path, n_items: int, wanted_collection: str, assume_yes: bool) -> int:
+    """Import ris into the collection selected in Zotero, after the user confirms the target."""
+    code, body = zotero_local("/connector/getSelectedCollection", b"{}", "application/json")
+    if code != 200:
+        sys.exit(f"Zotero did not report its selected collection (HTTP {code}); nothing was imported.")
+    sel = json.loads(body)
+    if not sel.get("editable"):
+        sys.exit(f"The selected location in Zotero ({sel.get('name')}) is read-only; select an editable collection.")
+    target = sel.get("name")
+    print(f"\nPush {n_items} items to Zotero. Selected collection in Zotero: {target!r}"
+          + (f"  (library.json collection: {wanted_collection!r})" if wanted_collection else ""))
+    if wanted_collection and target != wanted_collection:
+        print("  These differ. Select the right collection in Zotero first, or continue to import into the "
+              "selected one.")
+    if not assume_yes:
+        if not sys.stdin.isatty():
+            sys.exit("Not interactive: pass --yes to import into the selected collection without asking.")
+        if input("Import into that collection now? [y/N] ").strip().lower() != "y":
+            sys.exit("Not imported. Select the collection in Zotero and run again.")
+    code, body = zotero_local("/connector/import?session=litrev-" + datetime.now().strftime("%H%M%S"),
+                              ris.read_bytes(), "application/x-research-info-systems", timeout=600)
+    if code != 201:
+        sys.exit(f"Zotero refused the import (HTTP {code}): {body[:200]!r}. Nothing is recorded as imported.")
+    got = len(json.loads(body))
+    if got != n_items:
+        print(f"WARNING: sent {n_items} items, Zotero created {got}. Check the collection for duplicates.",
+              file=sys.stderr)
+    print(f"Imported {got} items into {target!r}.")
+    return got
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("csv")
@@ -506,6 +579,16 @@ def main() -> None:
                     help="library: also match by DOI/title on the first pages of every PDF (cached)")
     ap.add_argument("--retry-missing", action="store_true",
                     help="also re-ask the open-access / Elsevier sources for records they did not have before")
+    ap.add_argument("--inbox", action="append", default=[], metavar="DIR",
+                    help="also pick up PDFs you saved in this folder (e.g. ~/Downloads): matched by DOI/title on "
+                         "the first page, moved into the library; other files are left alone")
+    ap.add_argument("--inbox-days", type=float, default=3,
+                    help="with --inbox: only PDFs changed within this many days (default 3)")
+    ap.add_argument("--push-zotero", action="store_true",
+                    help="import the shortlisted papers Zotero does not have into the collection selected in Zotero "
+                         "(local server, no import dialog); new downloads are staged in <out> and Zotero copies "
+                         "them in, so nothing is duplicated")
+    ap.add_argument("--yes", action="store_true", help="with --push-zotero: do not ask before importing")
     ap.add_argument("--mark-imported", action="store_true",
                     help="record that zotero_import.ris has been imported into Zotero (offline)")
     ap.add_argument("--root", action="append", default=[], metavar="NAME=PATH",
@@ -515,6 +598,9 @@ def main() -> None:
 
     cfg = LIB.load()
     rts = LIB.roots(cfg, LIB.parse_roots(a.root))
+    if a.push_zotero and not (cfg.get("manager") == "zotero" and cfg.get("zotero_access") != "none"):
+        sys.exit("--push-zotero needs manager = zotero and zotero_access = local-api or web-api in library.json "
+                 "(it must check what Zotero already has, or it would create duplicates).")
     recs, _ = read_rows(a.csv)
     if not recs:
         sys.exit(f"{a.csv} has no records.")
@@ -598,6 +684,11 @@ def main() -> None:
             return "unknown"
         return "yes" if zot.find(rec) else "no"
 
+    def stage(rec: dict) -> bool:
+        """With --push-zotero a new file waits in <out> and Zotero copies it into the library when it imports
+        the item (a file already in the linked folder would be copied again as a second, renamed file)."""
+        return a.push_zotero and zot_state(rec) == "no"
+
     def record(rec: dict, source: str, path: Path, from_zotero: bool, new: bool, note: str = "") -> None:
         root, rel = LIB.to_loc(path, rts)
         if not is_zotero:
@@ -623,10 +714,16 @@ def main() -> None:
         zot = Zotero(out / ".zotero_index.json", cfg.get("zotero_access") if is_zotero else "web-api", rts)
 
     try:
-        for rid, p in match_inbox(out / "inbox", recs, {r["id"] for r in recs if has_pdf(r["id"])}):
-            dest = save_new(by_id[rid], src_file=p)
-            record(by_id[rid], f"manual:{p.name}", dest, False, True)
-            print(f"  inbox: {p.name} -> {dest}")
+        inboxes = [(out / "inbox", 0)] + [(Path(d).expanduser(), a.inbox_days) for d in a.inbox]
+        for d, _ in inboxes[1:]:
+            if not d.is_dir():
+                sys.exit(f"--inbox folder not found: {d}")
+        for folder, days in inboxes:
+            have_now = {r["id"] for r in recs if has_pdf(r["id"])}
+            for rid, p in match_inbox(folder, recs, have_now, days):
+                dest = save_new(by_id[rid], src_file=p, to_project=stage(by_id[rid]))
+                record(by_id[rid], f"manual:{p.name}", dest, False, True)
+                print(f"  {folder.name}: {p.name} -> {dest}")
         save_status()
 
         # items offered for import / attaching earlier: are they in Zotero now?
@@ -636,6 +733,11 @@ def main() -> None:
                 if row.get("status") == "found" and row.get("in_library") in ("import", "attach", "unknown"):
                     hit = zot.fetch(r)
                     if hit and hit.path:
+                        staged = out / f"{r['id']}.pdf"
+                        old_p = resolved(row)
+                        if staged.is_file() and old_p and old_p.resolve() == staged.resolve() \
+                                and hit.path.resolve() != staged.resolve():
+                            staged.unlink()  # Zotero has copied it into the library
                         record(r, hit.info, hit.path, True, False)
                     elif hit:
                         row["in_library"] = "attach"
@@ -655,7 +757,7 @@ def main() -> None:
                 # sources that answered "not here" before are asked again only with --retry-missing;
                 # the library and Zotero are always re-checked (the user may have saved the paper since)
                 use = [s for s in sources if s in ("zotero", "library") or prev != "missing" or a.retry_missing]
-                notes, got, in_zot, transient = [], None, False, False
+                notes, got, in_zot, transient, oa_blocked = [], None, False, False, []
                 for src in use:
                     if src == "zotero":
                         hit = zot.fetch(r) if zot.ok else None
@@ -677,11 +779,17 @@ def main() -> None:
                         break
                     if hit.data:
                         web = hit.info.startswith("zotero-web")  # already in Zotero: a local copy only
-                        record(r, hit.info, save_new(r, data=hit.data, to_project=web), web, not web)
+                        record(r, hit.info, save_new(r, data=hit.data, to_project=web or stage(r)), web, not web)
                         got = hit.info
                         break
                     notes.append(hit.info)
+                    oa_blocked += [u for u in hit.oa_urls if u not in oa_blocked]
                 if not got:
+                    old = status.get(r["id"], {}).get("note", "")
+                    if oa_blocked:  # a free copy exists but needs a browser: listed first in missing_pdfs.md
+                        notes.insert(0, f"OA-BLOCKED {oa_blocked[0]}")
+                    elif prev == "missing" and old.startswith("OA-BLOCKED"):  # OA sources not asked again
+                        notes.insert(0, old.split(" | ")[0])
                     zs = "yes" if in_zot else zot_state(r)
                     status[r["id"]] = {"id": r["id"], "status": "retry" if transient else "missing",
                                        "source": "", "root": "", "path": "",
@@ -699,27 +807,46 @@ def main() -> None:
         save_status()
 
     # ---- files for the user
-    missing = [r for r in recs if status.get(r["id"], {}).get("status") != "found"]
-    proxy = cfg.get("proxy_prefix", "")
-    if LIB.uses_library(cfg):
-        how = ("Open each link (library login / VPN if needed) and save the paper with the Zotero "
-               "Connector (or into your library folder). Then tell Claude - the next run finds them "
-               "in the library.")
-    else:
-        how = ("Download each one (library login / VPN if needed) and drop it into the `inbox` folder "
-               "next to this file - any file name works; the next run matches it by DOI or title.")
-    lines = ["# PDFs still needed", "", f"{len(missing)} of {len(recs)} records have no PDF yet. {how}", ""]
-    for r in missing:
-        lk = PUB.links(r, proxy)
-        link = lk["doi"] or lk["fallback"]
-        extra = f" - direct PDF ({lk['publisher']}): {lk['direct']}" if lk["direct"] else ""
-        inz = " (already in Zotero, no PDF)" if status.get(r["id"], {}).get("in_library") == "yes (no PDF)" else ""
-        lines.append(f"- [ ] `{r['id']}` {r.get('title', '')} ({r.get('year', '')}){inz} - {link}{extra}")
-    (out / "missing_pdfs.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    # DOIs for Zotero's Add Item by Identifier - never items Zotero already has (it would duplicate them)
-    dois = [r["doi"] for r in missing if r.get("doi")
-            and status.get(r["id"], {}).get("in_library") not in ("yes (no PDF)", "unknown")]
-    (out / "dois_to_add.txt").write_text("\n".join(dois) + ("\n" if dois else ""), encoding="utf-8")
+    def write_lists() -> list[dict]:
+        """missing_pdfs.md and dois_to_add.txt from the current status; returns the missing records."""
+        missing = [r for r in recs if status.get(r["id"], {}).get("status") != "found"]
+        proxy = cfg.get("proxy_prefix", "")
+        if LIB.uses_library(cfg):
+            how = ("Open each link (library login / VPN if needed) and save the PDF to your Downloads folder, "
+                   "or use the Zotero Connector as a last resort. Then run the script with `--inbox ~/Downloads` "
+                   "(or tell Claude) - it moves the PDFs into the library.")
+        else:
+            how = ("Download each one (library login / VPN if needed) and drop it into the `inbox` folder "
+                   "next to this file - any file name works; the next run matches it by DOI or title.")
+        lines = ["# PDFs still needed", "", f"{len(missing)} of {len(recs)} records have no PDF yet. {how}", ""]
+
+        def oa_url(r: dict) -> str:
+            note = status.get(r["id"], {}).get("note", "")
+            return note.split(" | ")[0][len("OA-BLOCKED "):] if note.startswith("OA-BLOCKED ") else ""
+
+        def line(r: dict) -> str:
+            lk = PUB.links(r, proxy)
+            link = lk["doi"] or lk["fallback"]
+            extra = f" - direct PDF ({lk['publisher']}): {lk['direct']}" if lk["direct"] else ""
+            inz = " (already in Zotero, no PDF)" if status.get(r["id"], {}).get("in_library") == "yes (no PDF)" else ""
+            return f"- [ ] `{r['id']}` {r.get('title', '')} ({r.get('year', '')}){inz} - {link}{extra}"
+
+        blocked = [r for r in missing if oa_url(r)]
+        if blocked:
+            lines += [f"## Free copy exists, but it needs a browser ({len(blocked)})", "",
+                      "The open-access copy is online, but the site refused the script. Open the link and save the PDF "
+                      "(it goes to your Downloads folder); then run the script with `--inbox ~/Downloads`.", ""]
+            lines += [f"{line(r)} - free copy: {oa_url(r)}" for r in blocked]
+            lines += ["", "## Other missing papers", ""]
+        lines += [line(r) for r in missing if not oa_url(r)]
+        (out / "missing_pdfs.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        # DOIs for Zotero's Add Item by Identifier - never items Zotero already has (it would duplicate them)
+        dois = [r["doi"] for r in missing if r.get("doi")
+                and status.get(r["id"], {}).get("in_library") not in ("yes (no PDF)", "unknown")]
+        (out / "dois_to_add.txt").write_text("\n".join(dois) + ("\n" if dois else ""), encoding="utf-8")
+        return missing
+
+    missing = write_lists()
 
     ris = LIB.LIT_DIR / "zotero_import.ris"
     attach = out / "attach_to_zotero.md"
@@ -735,7 +862,33 @@ def main() -> None:
     if is_zotero:
         to_import = [r for r in recs if status.get(r["id"], {}).get("in_library") == "import"]
         files = {r["id"]: user_path(status[r["id"]]) for r in to_import}
-        if to_import:
+        if a.push_zotero:
+            linked = rts.get("linked")
+            # a file already inside the linked folder is not given to Zotero: it would copy it again
+            files = {k: v for k, v in files.items() if v and not (linked and linked.resolve() in v.resolve().parents)}
+            pushed_f = out / ".zotero_pushed.json"
+            pushed = set(json.loads(pushed_f.read_text())) if pushed_f.exists() else set()
+            bare = [r for r in missing if status.get(r["id"], {}).get("in_library") == "no"]
+            batch = [r for r in to_import + bare if r["id"] not in pushed]
+            if not batch:
+                print("\nPush to Zotero: nothing to import (everything is in Zotero or was pushed earlier; "
+                      f"delete {pushed_f} to push again).")
+            else:
+                write_ris(ris, batch, files)
+                push_to_zotero(ris, len(batch), cfg.get("collection", ""), a.yes)
+                pushed |= {r["id"] for r in batch}
+                pushed_f.write_text(json.dumps(sorted(pushed)))
+                for r in batch:
+                    if status[r["id"]]["status"] != "found":
+                        status[r["id"]]["in_library"] = "yes (no PDF)"
+                save_status()
+                missing = write_lists()
+                print("In Zotero: select the new items > right-click > Find Available PDF. Then run this script "
+                      "again (it adds those PDFs to the library and removes the staged copies).")
+            to_import = []  # the .ris is not for File > Import in this mode
+            if ris.exists():
+                ris.unlink()
+        elif to_import:
             write_ris(ris, to_import, {k: v for k, v in files.items() if v})
         elif ris.exists():
             ris.unlink()

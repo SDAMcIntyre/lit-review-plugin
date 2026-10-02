@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.3 - 2026-10-02
+- `fetch_pdfs.py`: papers with a free open-access copy that the script cannot download (typically
+  PubMed Central, which answers scripts with a check page) are marked `OA-BLOCKED` and listed first in
+  `missing_pdfs.md` with the free-copy link, instead of being lumped with "no OA copy".
+- New `--inbox DIR` (e.g. `~/Downloads`): PDFs saved there in the last `--inbox-days` days are matched by
+  DOI/title and moved into the library; other files are left alone. Removes the need for the Zotero
+  Connector or the in-app browser's "Save as" window for these papers.
+- New `--push-zotero`: imports the papers Zotero lacks (metadata-only for those without a PDF) into the
+  collection selected in Zotero via its local `/connector/import`, no Import dialog; asks first.
+  Tested on Zotero 10.0.4: the import does not trigger PDF lookup (user runs Find Available PDF), and an
+  `L1` link to a file already inside the linked folder makes a second, renamed copy, so new files are
+  staged outside it and Zotero copies them in once.
+- retrieve-pdfs: the magic-wand route removed (single-line box); browser route reordered (Chrome to
+  Downloads, then `--inbox`; Zotero Connector last).
+
 ## 0.7.2 - 2026-09-30
 - New skill chase-citations + `citation_chase.py` (from a project run): backward (references shared
   by >= N shortlisted papers) and forward (citing works) chasing via OpenAlex; the forward filter
