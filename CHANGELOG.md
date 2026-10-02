@@ -12,6 +12,8 @@
   Tested on Zotero 10.0.4: the import does not trigger PDF lookup (user runs Find Available PDF), and an
   `L1` link to a file already inside the linked folder makes a second, renamed copy, so new files are
   staged outside it and Zotero copies them in once.
+- `dois_to_add.txt` is no longer written. `--push-zotero` stops unless the Zotero check works in the run
+  (otherwise it could create duplicates); Unpaywall URL order restored (direct PDF first).
 - retrieve-pdfs: the magic-wand route removed (single-line box); browser route reordered (Chrome to
   Downloads, then `--inbox`; Zotero Connector last).
 

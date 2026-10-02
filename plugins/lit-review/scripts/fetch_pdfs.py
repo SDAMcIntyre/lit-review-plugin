@@ -36,7 +36,7 @@ Usage (from the project root):
              <out> and Zotero copies them in; run again after Find Available PDF.
 
 Outputs in <out>/: pdf_status.csv (id, status, source, root, path, in_library, note),
-missing_pdfs.md (links to open; papers with a free copy that needs a browser come first), dois_to_add.txt,
+missing_pdfs.md (links to open; papers with a free copy that needs a browser come first),
 and - when new PDFs are not in Zotero yet - lit-review/zotero_import.ris (items with links
 to their PDFs, for File > Import) and attach_to_zotero.md (PDFs for items that are already
 in Zotero but had no PDF).
@@ -382,12 +382,13 @@ def unpaywall(rec):
     locs = ([j["best_oa_location"]] if j.get("best_oa_location") else []) + (j.get("oa_locations") or [])
     blocked = []
     for loc in locs:
-        for u in (loc.get("url"), loc.get("url_for_pdf")):  # landing page first: it is what a person opens
+        for u in (loc.get("url_for_pdf"), loc.get("url")):
             if u:
                 data = get_pdf(u)
                 if data:
                     return Hit(f"unpaywall:{u}", data=data)
-                blocked.append(u)
+        if loc.get("url") or loc.get("url_for_pdf"):  # the landing page is what a person opens
+            blocked.append(loc.get("url") or loc.get("url_for_pdf"))
     return Hit("unpaywall: no OA copy" if not locs else "unpaywall: OA links did not return a PDF",
                oa_urls=list(dict.fromkeys(blocked)))
 
@@ -712,6 +713,10 @@ def main() -> None:
         online()
     if "zotero" in sources:
         zot = Zotero(out / ".zotero_index.json", cfg.get("zotero_access") if is_zotero else "web-api", rts)
+    if a.push_zotero and not (zot is not None and zot.ok):
+        sys.exit("--push-zotero needs the Zotero check to work in this run (a readable Zotero key or the local API, "
+                 "and 'zotero' among --sources, not --offline): without it the script cannot tell which papers "
+                 "Zotero already has and would create duplicates.")
 
     try:
         inboxes = [(out / "inbox", 0)] + [(Path(d).expanduser(), a.inbox_days) for d in a.inbox]
@@ -808,7 +813,7 @@ def main() -> None:
 
     # ---- files for the user
     def write_lists() -> list[dict]:
-        """missing_pdfs.md and dois_to_add.txt from the current status; returns the missing records."""
+        """missing_pdfs.md from the current status; returns the missing records."""
         missing = [r for r in recs if status.get(r["id"], {}).get("status") != "found"]
         proxy = cfg.get("proxy_prefix", "")
         if LIB.uses_library(cfg):
@@ -840,10 +845,6 @@ def main() -> None:
             lines += ["", "## Other missing papers", ""]
         lines += [line(r) for r in missing if not oa_url(r)]
         (out / "missing_pdfs.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
-        # DOIs for Zotero's Add Item by Identifier - never items Zotero already has (it would duplicate them)
-        dois = [r["doi"] for r in missing if r.get("doi")
-                and status.get(r["id"], {}).get("in_library") not in ("yes (no PDF)", "unknown")]
-        (out / "dois_to_add.txt").write_text("\n".join(dois) + ("\n" if dois else ""), encoding="utf-8")
         return missing
 
     missing = write_lists()

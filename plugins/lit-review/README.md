@@ -63,7 +63,7 @@ lit-review/
   .keyfile  library.json  protocol.md  queries.json  corpus.csv  shortlist.csv
   zotero_import.ris  claims.json  claim_links.csv  claims_table.md  glossary.md  evidence_table.csv
   exports/  manual/  rank_batches/  text/  summaries/ (INDEX.md, ALL.md)
-  pdfs/  (pdf_status.csv, missing_pdfs.md, dois_to_add.txt; PDFs here only without a library)
+  pdfs/  (pdf_status.csv, missing_pdfs.md; PDFs here only without a library)
 ```
 
 ## Requirements

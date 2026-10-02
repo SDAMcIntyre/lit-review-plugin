@@ -8,7 +8,7 @@ description: Gets full-text PDFs for shortlisted papers the way the user already
 Inputs: `lit-review/shortlist.csv` (from rank-relevance) or any CSV with `id`, `title`, `doi`, `pmid`, plus `lit-review/library.json`. Outputs in `lit-review/pdfs/`:
 
 - `pdf_status.csv` - per record: status (found / missing / retry = a network or server error, asked again next run), source, `root` + `path` (where the PDF is), and `in_library`: yes / import / attach / "yes (no PDF)" / no / n/a.
-- `missing_pdfs.md`, `dois_to_add.txt`, and sometimes `attach_to_zotero.md`.
+- `missing_pdfs.md` and sometimes `attach_to_zotero.md`.
 - `lit-review/zotero_import.ris`.
 
 Scripts: the project copy in `lit-review/scripts/`.
