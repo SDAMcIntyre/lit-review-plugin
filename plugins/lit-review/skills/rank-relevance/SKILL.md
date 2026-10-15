@@ -5,7 +5,7 @@ description: Screens and ranks literature search results for relevance to the re
 
 # Rank relevance of search results
 
-Claude does the screening itself (or through subagents), batch by batch, and stores decisions with `rank_helper.py`, `prefilter.py` and `categorise.py` (project copy in `lit-review/scripts/`; if missing, copy it as described in the setup-keys skill, "Scripts in the project"). These steps are offline and need no keys, so Claude runs them itself. Everything is resumable - only unscored records are exported.
+Claude does the screening itself (or through subagents), batch by batch, and stores decisions with `rank_helper.py`, `prefilter.py` and `categorise.py` (project copy in `lit-review/scripts/`; if missing or outdated, copy it as described in the setup-keys skill, "Scripts in the project"). These steps are offline and need no keys, so Claude runs them itself. Everything is resumable - only unscored records are exported.
 
 Follow the decision rules of the manage-volume skill throughout: show real counts and effort, recommend, ask once per check-in, and set technical parameters yourself.
 
@@ -37,6 +37,7 @@ Score one batch, then show the user about 10 examples across the scores (title, 
 2. Read one batch file and decide each record against the rubric, using only what the title/abstract supports. Missing abstract: judge on title and say "title only" in the reason.
 3. Write `lit-review/rank_batches/scores_<stage>_<nnn>.jsonl`, one line per record:
    - full: `{"id": "r1a2b3c4", "score": 3, "reason": "RCT of vibrotactile belt for chronic LBP; pain outcome", "topic": "A"}`
+   - add `"format": "abstract-only"` when the record is a conference or meeting abstract rather than a paper - typical signs: a journal supplement ("Suppl", page numbers like S95), "Meeting Abstract" / "Conference Abstract" in the type, no DOI (the export shows "no DOI"), a very short abstract. Say so in the reason too. The PDF step then does not chase a full paper that does not exist. To mark records after screening: `rank_helper.py mark lit-review/corpus.csv --ids <id>,<id> --format abstract-only --also lit-review/shortlist.csv`.
    - title: `{"id": "r1a2b3c4", "decision": "keep", "reason": "wearable + pain"}`
    Reasons: one short, specific clause naming what makes it fit or fail - not a restatement of the title. Base it on what the study did (design, population, measure), not on the authors' framing of their result.
 4. Apply: `python3 lit-review/scripts/rank_helper.py apply lit-review/corpus.csv <file> --stage <stage>` - always pass the matching `--stage` (title decisions with `--stage title`); invalid values are rejected. Fix any skipped lines.

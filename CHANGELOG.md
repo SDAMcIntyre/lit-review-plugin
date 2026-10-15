@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.7.4 - 2026-10-16
+From the apparent-motion project's Q1/Q2 PDF retrieval (ISSUES #22).
+- `fetch_pdfs.py`: each online source is asked once per paper and recorded in a new `asked` column, so a
+  `--sources zotero library` run no longer blocks the online lookups of a later full run (before, it
+  marked papers `missing` and the next run skipped Unpaywall/OpenAlex/Europe PMC/Elsevier for all of
+  them). `--retry-missing` now means "re-ask sources that already said no".
+- Zotero: every item matching a paper's DOI/title is checked, so a PDF under one of several duplicate
+  items is found; duplicates are listed for merging. PDF attachments with no parent item (Connector
+  saves from a PDF tab, e.g. `main 2.pdf`) are matched by DOI/title on their first page
+  (`in_library = unattached`, listed in `attach_to_zotero.md`). The local-API index is rebuilt every run
+  (the local API has no `/deleted`, which gave an HTTP 404 warning on every run).
+- New downloads for papers Zotero does not have are staged in `lit-review/pdfs/` for the manual RIS import
+  too, not only with `--push-zotero` (Zotero 7's import copied files already in the linked folder a
+  second time). Leftover copies from earlier versions are reported, never deleted.
+- `zotero_import.ris`: authors written "Family, Given" (OpenAlex and IEEE give "Given Family", which Zotero
+  stored as single-field names); papers still without a PDF are included as metadata-only items, for one
+  import and then Find Available PDF. `citation_chase.py` and the IEEE search now write "Family, Given".
+- `missing_pdfs.md`: a "Download by hand" section (APS, behind Cloudflare), the rest grouped by publisher
+  with hints (Pain/Wolters Kluwer: swap `/fulltext/` for `/pdf/`), and conference abstracts listed apart.
+- Records marked `record_format = abstract-only` (new optional `"format"` key in screening JSONL, or
+  `rank_helper.py mark`) are not looked for; `--include-abstracts` overrides.
+- Library-folder matching accepts titles cut short in the file name (`... - Neural coding and perceptual d.pdf`).
+- Elsevier: the text-only full text (no figures) is named in the note and never counted as a PDF.
+- `_publishers.py`: ScienceDirect `pii/<PII>/pdfft` (PII from Crossref, cached in `pdfs/.crossref_pii.json`),
+  PNAS and Springer verified on real papers; Wiley `pdfdirect` removed (failed); moved journals (Pain,
+  Eur J Pain) and Oxford get the DOI link only.
+- `open_papers.py`: `--batch N` opens the next N papers not opened before and exits (no `input()`, for
+  Claude); papers grouped by publisher; `--ids` accepts space- or comma-separated ids in one argument
+  (zsh does not split an unquoted `$ids`); duplicate Zotero items checked in `--check-zotero`.
+- `build_corpus.py`: the title key maps British to US spelling (fibre/fiber, anaesthetic/anesthetic,
+  -ise/-ize ...) on top of case, accents and hyphens; records that now merge are reported instead of
+  stopping the rebuild. Tested on the Q1 exports: 4 new merges, all genuine.
+- Scripts that need `requests` stop with a message naming the Python they ran under (macOS system
+  `python3` vs conda). `fetch_pdfs.py` prints the scripts' version; skills check the project copy of the
+  scripts against the plugin's before every script step, not only at setup.
+
 ## 0.7.3 - 2026-10-02
 - `fetch_pdfs.py`: papers with a free open-access copy that the script cannot download (typically
   PubMed Central, which answers scripts with a check page) are marked `OA-BLOCKED` and listed first in

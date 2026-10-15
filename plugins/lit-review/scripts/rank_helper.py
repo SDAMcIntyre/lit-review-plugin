@@ -19,10 +19,14 @@ Usage (from the project root; R = python3 lit-review/scripts/rank_helper.py):
     R top    corpus.csv --min-score 3 --max-n 120 --out shortlist.csv
     R export corpus.csv --stage fulltext --only shortlist.csv --text-dir text --batch-size 5
     R top    corpus.csv --score-col fulltext_score --min-score 2 --only shortlist.csv --out shortlist.csv
+    R mark   corpus.csv --ids r1a2b3c4,r5e6f7a8 --format abstract-only --also shortlist.csv
 
 Score JSONL (one object per line):
     {"id": "r1a2b3c4", "score": 3, "reason": "RCT of vibrotactile wearable for chronic LBP", "topic": "A"}
     {"id": "r1a2b3c4", "decision": "keep", "reason": "wearable + pain"}      (title stage)
+    {"id": "r1a2b3c4", "score": 2, "reason": "...", "format": "abstract-only"}
+        optional "format": "abstract-only" for a conference/meeting abstract (journal supplement,
+        page "S95", no DOI) - stored in record_format, so the PDF step does not chase a full paper
 
 Stages:
   title    -> title_screen / title_reason   (keep | maybe | drop)
@@ -52,6 +56,7 @@ from _csvio import read_rows, write_rows  # noqa: E402
 
 ALLOWED = {"title": {"keep", "maybe", "drop"}, "full": {"1", "2", "3"}, "priority": {"1", "2", "3"},
            "fulltext": {"1", "2", "3"}}
+FORMATS = {"abstract-only", "full"}
 HIGH = {"full": {"3"}, "title": {"keep"}, "priority": {"3"}, "fulltext": {"3"}}
 MID = {"full": {"2"}, "title": {"maybe"}, "priority": {"2"}, "fulltext": {"2"}}
 
@@ -114,7 +119,8 @@ def fmt(r: dict, stage: str, max_abstract: int, text_dir: Path | None = None) ->
     if len(ab) > max_abstract:
         ab = ab[:max_abstract] + " ..."
     return (f"[{r['id']}] {r.get('title', '')}\n"
-            f"  {r.get('year', '')} | {r.get('journal', '')} | {r.get('type', '')}\n"
+            f"  {r.get('year', '')} | {r.get('journal', '')} | {r.get('type', '')}"
+            f"{'' if r.get('doi') else ' | no DOI'}\n"
             f"  {ab}{extra}")
 
 
@@ -200,6 +206,16 @@ def apply(a) -> None:
                       f"({'/'.join(sorted(ALLOWED[a.stage]))}) - skipped", file=sys.stderr)
                 bad += 1
                 continue
+            if o.get("format") is not None:
+                fmt_ = str(o["format"]).strip().lower()
+                if fmt_ not in FORMATS:
+                    print(f"  {f}:{ln} format '{fmt_}' is not one of {'/'.join(sorted(FORMATS))} - skipped",
+                          file=sys.stderr)
+                    bad += 1
+                    continue
+                if "record_format" not in cols:
+                    cols.append("record_format")
+                r["record_format"] = fmt_
             r[col] = val
             r[rcol] = o.get("reason", "")
             if tcol and o.get("topic") is not None:
@@ -423,6 +439,24 @@ def stop(a) -> None:
     print(f"Marked {n} unscreened records as 'stopped' ({a.reason}). They stay in the corpus.")
 
 
+def mark(a) -> None:
+    """Set record_format for some records, in the corpus and in copies such as the shortlist."""
+    ids = {x for v in a.ids for x in v.replace(",", " ").split()}   # "a b" or "a,b": zsh does not split $ids
+    unknown = ids - {r["id"] for r in read(Path(a.corpus))[0]}
+    if unknown:
+        sys.exit(f"Unknown id(s) in {a.corpus}: {', '.join(sorted(unknown))} - nothing changed.")
+    for f in [a.corpus] + a.also:
+        rows, cols = read(Path(f))
+        if "record_format" not in cols:
+            cols.append("record_format")
+        hit = {r["id"] for r in rows if r["id"] in ids}
+        for r in rows:
+            if r["id"] in hit:
+                r["record_format"] = a.format
+        write(Path(f), rows, cols)
+        print(f"{f}: {len(hit)} record(s) marked {a.format}")
+
+
 def top(a) -> None:
     rows, cols = read(Path(a.corpus))
     sel = [r for r in rows if num(r.get(a.score_col)) >= a.min_score and eligible(r, False)]
@@ -498,8 +532,12 @@ def main() -> None:
     t.add_argument("--out", default="lit-review/shortlist.csv")
     t.add_argument("--score-col", default="score", help="score column to select on (e.g. fulltext_score)")
     t.add_argument("--only", help="only records whose id is in this CSV")
+    m = common(sub.add_parser("mark"), stage=False)
+    m.add_argument("--ids", nargs="+", required=True, help="record ids (space- or comma-separated)")
+    m.add_argument("--format", choices=sorted(FORMATS), required=True)
+    m.add_argument("--also", nargs="*", default=[], help="other CSVs with the same records (e.g. shortlist.csv)")
     a = ap.parse_args()
-    {"export": export, "apply": apply, "yield": yield_, "stats": stats, "qc-export": qc_export,
+    {"mark": mark, "export": export, "apply": apply, "yield": yield_, "stats": stats, "qc-export": qc_export,
      "qc-compare": qc_compare, "by-source": by_source, "effort": effort, "stop": stop, "top": top}[a.cmd](a)
 
 

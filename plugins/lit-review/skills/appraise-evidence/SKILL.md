@@ -17,7 +17,7 @@ Outputs:
 - `lit-review/claims.json`, `lit-review/claim_links.csv` and `lit-review/claims_table.md`
 - a "Claims" section in the protocol
 
-Offline and keyless - Claude runs every step itself. Follow the manage-volume decision rules, and report each step in the standard format (manage-volume `references/status-report.md`).
+Offline and keyless - Claude runs every step itself (scripts in `lit-review/scripts/`; if missing or outdated, copy them as described in the setup-keys skill, "Scripts in the project"). Follow the manage-volume decision rules, and report each step in the standard format (manage-volume `references/status-report.md`).
 
 ## 1. Text
 

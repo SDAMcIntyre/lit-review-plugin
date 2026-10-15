@@ -28,6 +28,8 @@ KEYS = [
 
 
 def ping() -> None:
+    import _deps
+    _deps.require("requests")
     import requests
     ua = {"User-Agent": _keys.user_agent()}
     tests = []

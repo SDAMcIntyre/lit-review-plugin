@@ -14,6 +14,7 @@ The workflow keeps its files in `lit-review/` inside the project folder.
 
 - If no project folder is connected to this session, ask the user to choose or connect one (one sentence on why: the searches, screening decisions and summaries are saved there, so the review can be resumed and reported).
 - If `lit-review/` exists, read what is there and continue at the first unfinished step (table below). Say in one line where the project stands and what comes next. Do not start again.
+- Compare `lit-review/scripts/VERSION` with the plugin's `scripts/VERSION` and update the project copy if it is older (setup-keys skill, "Scripts in the project"); say so in the same line.
 
 | Present in `lit-review/` | Next step |
 |---|---|

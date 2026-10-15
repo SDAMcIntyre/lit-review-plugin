@@ -44,12 +44,14 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
-import requests
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _deps  # noqa: E402
+_deps.require("requests")
+import requests  # noqa: E402
 import _keys  # noqa: E402
 from _csvio import read_rows  # noqa: E402
 from build_corpus import norm_doi, norm_title  # noqa: E402 - same matching as the corpus
+import _library as LIB  # noqa: E402
 from prefilter import term_regex  # noqa: E402
 
 API = "https://api.openalex.org/works"
@@ -156,7 +158,7 @@ def resolve_seeds(rows: list[dict]) -> tuple[dict, list[str]]:
 def ris(w: dict, how: str) -> str:
     src = ((w.get("primary_location") or {}).get("source") or {}).get("display_name") or ""
     fields = [("TY", RIS_TYPE.get(w.get("type"), "JOUR")), ("TI", w.get("title")),
-              *[("AU", x["author"].get("display_name")) for x in (w.get("authorships") or [])[:30]
+              *[("AU", LIB.family_given(x["author"].get("display_name") or "")) for x in (w.get("authorships") or [])[:30]
                 if x.get("author")],
               ("PY", w.get("publication_year")), ("T2", src), ("DO", norm_doi(w.get("doi"))),
               ("AB", abstract(w)), ("UR", w.get("id")), ("AN", pmid_of(w)),

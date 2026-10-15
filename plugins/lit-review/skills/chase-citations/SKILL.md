@@ -7,7 +7,7 @@ description: Citation chasing (snowballing) from the shortlisted papers through 
 
 Database searches miss papers that use other words, older papers and papers in journals the databases do not index. Chasing the shortlisted papers' references (backward) and the papers citing them (forward) finds many of them.
 
-Script: `lit-review/scripts/citation_chase.py`. It uses the internet (OpenAlex, with `EMAIL` and the optional `OPENALEX_API_KEY` from the key file), so the USER runs it in their own Terminal (hand-off mode, run-search skill "How to hand over a command"). Claude writes the filter, then reads the outputs.
+Script: `lit-review/scripts/citation_chase.py` (if missing or outdated, copy the scripts as described in the setup-keys skill, "Scripts in the project"). It uses the internet (OpenAlex, with `EMAIL` and the optional `OPENALEX_API_KEY` from the key file), so the USER runs it in their own Terminal (hand-off mode, run-search skill "How to hand over a command"). Claude writes the filter, then reads the outputs.
 
 When: after rank-relevance has produced `lit-review/shortlist.csv`, before retrieve-pdfs. Offer it once per review, in the rank-relevance report ("chase citations from these 54 papers? it finds relevant papers the database searches missed"). For systematic reviews it is expected - recommend it.
 

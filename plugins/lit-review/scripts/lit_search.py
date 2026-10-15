@@ -50,10 +50,12 @@ import xml.etree.ElementTree as ET
 from datetime import date, datetime
 from pathlib import Path
 
-import requests
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _deps  # noqa: E402
+_deps.require("requests")
+import requests  # noqa: E402
 import _keys  # noqa: E402
+import _library as LIB  # noqa: E402
 
 S = requests.Session()
 S.headers["User-Agent"] = _keys.user_agent()
@@ -296,7 +298,7 @@ class IEEE:
             sp = "-".join(x for x in (a.get("start_page"), a.get("end_page")) if x)
             out.append(_ris({
                 "TY": "CONF" if "conference" in ct else "JOUR", "TI": a.get("title"),
-                "AU": [x.get("full_name") for x in a.get("authors", {}).get("authors", [])],
+                "AU": [LIB.family_given(x.get("full_name") or "") for x in a.get("authors", {}).get("authors", [])],
                 "T2": a.get("publication_title"), "PY": a.get("publication_year"),
                 "VL": a.get("volume"), "IS": a.get("issue"), "SP": sp, "DO": a.get("doi"),
                 "AB": a.get("abstract"),

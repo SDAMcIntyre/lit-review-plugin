@@ -44,11 +44,37 @@ def norm_doi(d: str) -> str:
     return m.group(0).rstrip(".,;") if m else ""
 
 
+_US = {"fibre": "fiber", "fibres": "fibers", "centre": "center", "centres": "centers", "metre": "meter",
+       "metres": "meters", "litre": "liter", "theatre": "theater", "calibre": "caliber", "grey": "gray",
+       "ageing": "aging", "programme": "program", "programmes": "programs", "analogue": "analog",
+       "catalogue": "catalog", "dialogue": "dialog", "aluminium": "aluminum", "tumour": "tumor",
+       "tumours": "tumors", "behaviour": "behavior", "behaviours": "behaviors", "behavioural": "behavioral",
+       "colour": "color", "colours": "colors", "odour": "odor", "odours": "odors", "favour": "favor",
+       "favourable": "favorable", "humour": "humor", "labour": "labor", "flavour": "flavor",
+       "neighbour": "neighbor", "neighbouring": "neighboring", "vapour": "vapor", "rumour": "rumor"}
+_US_PREFIX = (("haem", "hem"), ("anaem", "anem"), ("paed", "ped"), ("orthopaed", "orthoped"),
+              ("oedem", "edem"), ("oestr", "estr"), ("oesoph", "esoph"), ("foet", "fet"), ("anaesth", "anesth"),
+              ("sulph", "sulf"), ("leukaem", "leukem"), ("ischaem", "ischem"), ("diarrhoe", "diarrhe"))
+
+
+def _us(w: str) -> str:
+    """British -> US spelling for one lower-case word (title matching only)."""
+    if w in _US:
+        return _US[w]
+    for gb, us in _US_PREFIX:
+        if w.startswith(gb):
+            return us + w[len(gb):]
+    return re.sub(r"(?<=\w{2})(is|ys)(e|es|ed|ing|ation|ations)$", lambda m: m.group(1)[0] + "z" + m.group(2), w)
+
+
 def norm_title(t: str) -> str:
-    """Case-folded, accent-stripped, punctuation-free title; keeps non-Latin scripts."""
+    """Case-folded, accent-stripped, punctuation-free title with US spelling; keeps non-Latin scripts.
+
+    Hyphens split words ('NERVE-FIBER' = 'Nerve fibre'), and British spellings are mapped to US ones,
+    so the same paper from PubMed and Web of Science gets the same key."""
     t = unicodedata.normalize("NFKD", t or "")
     t = "".join(ch for ch in t if not unicodedata.combining(ch)).casefold()
-    return " ".join(re.findall(r"\w+", t))
+    return " ".join(_us(w) for w in re.findall(r"\w+", t))
 
 
 def ty_key(r: dict) -> str:
@@ -274,6 +300,8 @@ def assign_ids(recs: list[dict], old_rows: list[dict]) -> int:
 
 # ------------------------------------------------------------------ enrichment
 def enrich(recs: list[dict], cache_path: Path) -> int:
+    import _deps
+    _deps.require("requests")
     import requests
     import _keys
     cache = json.loads(cache_path.read_text()) if cache_path.exists() else {}
@@ -383,6 +411,26 @@ def main() -> None:
     ids = [r["id"] for r in recs]
     assert len(ids) == len(set(ids)), "duplicate ids - please report"
     lost = [o for o in old_rows if o["id"] not in set(ids) and any((o.get(c) or "").strip() for c in extra_cols)]
+    # records now recognised as duplicates of another record (e.g. after a better title match) are merged,
+    # not lost: the surviving record keeps its own decisions
+    now = {}
+    for r in recs:
+        for k in (("doi", r.get("doi")), ("pmid", r.get("pmid")), ("ty", ty_key(r))):
+            if k[1] and k[1] != "|":
+                now.setdefault(k, r["id"])
+    merged = {}
+    for o in lost:
+        into = next((now[k] for k in (("doi", o.get("doi")), ("pmid", o.get("pmid")), ("ty", ty_key(o)))
+                     if k[1] and k in now), None)
+        if into:
+            merged[o["id"]] = into
+    if merged:
+        print(f"{len(merged)} earlier record(s) are now merged as duplicates (their screening columns are dropped; "
+              "the kept record's decisions stay):")
+        for old_id, into in merged.items():
+            o = next(x for x in old_rows if x["id"] == old_id)
+            print(f"  {old_id} -> {into}  {o.get('title', '')[:70]}")
+        lost = [o for o in lost if o["id"] not in merged]
     if lost and not a.allow_drop:
         sys.exit(f"Not written: {len(lost)} records that already have decisions or notes (e.g. "
                  f"{lost[0].get('title', '')[:60]!r}) are not in these export folders. Include all folders "

@@ -155,13 +155,41 @@ def status_path(row: dict, rts: dict[str, Path], out_dir: Path) -> Path | None:
 _BAD = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 
 
+_PARTICLES = {"van", "von", "der", "den", "de", "del", "della", "di", "da", "dos", "das", "du", "le", "la",
+              "ten", "ter", "zu", "bin", "ibn", "al", "el", "st", "st.", "mac"}
+_SUFFIXES = {"jr", "jr.", "sr", "sr.", "ii", "iii", "iv"}
+
+
+def family_given(name: str) -> str:
+    """'Family, Given' for one author name.
+
+    'Smith, Anna' stays as it is; 'Treede RD' (MEDLINE: family name, then initials) becomes 'Treede, RD';
+    'Annett Schirmer' (OpenAlex, IEEE: given names first) becomes 'Schirmer, Annett', keeping particles
+    ('Ludwig van Beethoven' -> 'van Beethoven, Ludwig') and suffixes ('Jr.')."""
+    name = " ".join((name or "").split())
+    if not name or "," in name:
+        return name
+    parts = name.split(" ")
+    if len(parts) == 1:
+        return name
+    if re.fullmatch(r"[A-Z]{1,3}", parts[-1].replace(".", "").replace("-", "")):   # 'Treede RD', 'Chen A.C.N.'
+        return f"{' '.join(parts[:-1])}, {parts[-1]}"
+    suffix = ""
+    if parts[-1].lower() in _SUFFIXES and len(parts) > 2:
+        suffix, parts = parts[-1], parts[:-1]
+    i = len(parts) - 1                                    # start of the family name
+    while i > 1 and parts[i - 1].lower() in _PARTICLES:
+        i -= 1
+    given = " ".join(parts[:i])
+    return f"{' '.join(parts[i:])}, {given}" + (f", {suffix}" if suffix else "")
+
+
 def _last_names(rec: dict) -> list[str]:
     names = []
     for a in (rec.get("authors") or "").split(";"):
-        a = a.strip()
-        if not a:
-            continue
-        names.append(a.split(",")[0].strip() if "," in a else a.split()[-1])
+        a = family_given(a)
+        if a:
+            names.append(a.split(",")[0].strip())
     return names
 
 
