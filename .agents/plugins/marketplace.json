@@ -1,0 +1,20 @@
+{
+  "name": "research-tools",
+  "interface": {
+    "displayName": "Research tools"
+  },
+  "plugins": [
+    {
+      "name": "lit-review",
+      "source": {
+        "source": "local",
+        "path": "./plugins/lit-review"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Research"
+    }
+  ]
+}

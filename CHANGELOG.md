@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - 2026-11-17
+- Codex support: the repository is now also a Codex marketplace (`.agents/plugins/marketplace.json`) with a
+  Codex manifest at `plugins/lit-review/plugin.json`. Skills and scripts are unchanged. `build.sh` checks the
+  Codex manifest's name, version and description match the Claude one and leaves it out of the desktop package.
+
 ## 0.7.4 - 2026-10-16
 From the apparent-motion project's Q1/Q2 PDF retrieval (ISSUES #22).
 - `fetch_pdfs.py`: each online source is asked once per paper and recorded in a new `asked` column, so a
