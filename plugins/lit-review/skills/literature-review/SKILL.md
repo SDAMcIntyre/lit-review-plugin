@@ -8,13 +8,14 @@ description: Front door of the lit-review workflow. Use whenever the user wants 
 The user wants the literature on a topic. This skill decides where to start and hands over to the
 step skills. It does no searching itself.
 
-## 1. Where is the project?
+## 1. Check whether a review is already underway
 
 The workflow keeps its files in `lit-review/` inside the project folder.
 
-- If no project folder is connected to this session, ask the user to choose or connect one (one sentence on why: the searches, screening decisions and summaries are saved there, so the review can be resumed and reported).
-- If `lit-review/` exists, read what is there and continue at the first unfinished step (table below). Say in one line where the project stands and what comes next. Do not start again.
-- Compare `lit-review/scripts/VERSION` with the plugin's `scripts/VERSION` and update the project copy if it is older (setup-keys skill, "Scripts in the project"); say so in the same line.
+- If the user is continuing an existing review and its project is accessible, read its recorded scope and progress. State where it stands and resume the first unfinished step below, or the step the user explicitly requested. Do not ask them to choose a review route again.
+- If the user is continuing an existing review but the project is inaccessible or unclear, ask which folder to open and wait. Resume from its recorded state once available.
+- For a new review, choose the route using section 2 before asking for a project folder. An empty `lit-review/` directory alone does not establish an existing review.
+- Once an existing or newly chosen full review has a project, compare its `lit-review/scripts/VERSION` with the plugin's `scripts/VERSION`. If the project copy is older, update it as described in setup-keys and report the update.
 
 | Present in `lit-review/` | Next step |
 |---|---|
@@ -28,16 +29,18 @@ The workflow keeps its files in `lit-review/` inside the project folder.
 | PDFs, no `fulltext_score` in the shortlist / no `claims.json` | appraise-evidence |
 | claims, no `summaries/ALL.md` | summarise-articles |
 
-## 2. New review: confirm the question and the route
+## 2. New review: establish the route before starting
 
-Restate the request as a one-sentence research question, keeping the user's own scope. For example: "What functions have been proposed for Pacinian corpuscles (fast-adapting type II / FA2 / RA2 afferents), including discriminative touch, affective touch, therapeutic and other functions?" The named aspects become concepts or topic groups (formulate-queries), not filters.
+Restate the request as a one-sentence research question using the user's scope. Named aspects become concepts or topic groups in formulate-queries.
 
-Then ask once (AskUserQuestion when available), recommendation first:
+If the user has already clearly chosen a full review or a quick scan, follow that choice. Otherwise, ask which route they want and **wait for their answer before searching, starting setup, or handing off to another skill**. Use an interactive question tool if available. Otherwise, ask in chat and end the turn so they can reply. A request to use lit-review, a missing project folder, and a projectless chat do not choose a route.
 
-- **Full review (Recommended when the user wants coverage - "find what people have proposed", several aspects, or anything they may cite or report)**: database searches through APIs (PubMed, Scopus, Web of Science, IEEE), a de-duplicated corpus, screening against the question, citation chasing from the shortlist, PDFs from their library, appraisal by claim, and summaries. Setup the first time is about 10 minutes (key file, library settings), then it runs in stages across sessions.
-- **Quick scan**: a web/Google Scholar search in this conversation for about 10-20 key papers and reviews, with a short overview and links. There is no systematic search, so it is not reportable as one. Good for orientation or to find known key papers to use as recall checks in a full review later.
+Offer both options and put the better fit first:
 
-Use the full review when unsure. If the user picks the quick scan, do it with the available web search tools, cite every paper with its DOI or link, and offer the full review afterwards (the papers found become the protocol's "known key papers").
+- **Full review:** documented database searches, deduplication, screening, citation chasing, full-text retrieval, evidence appraisal and summaries. Recommend this when the user needs coverage or a reportable search, or when unsure.
+- **Quick scan:** a focused in-chat search for key papers with links, suitable for orientation. Cite each paper with its DOI or link.
+
+After the user chooses a full review, ask for a project folder if no suitable one is connected. Explain that it stores the search and screening records for resuming and reporting. Wait for the folder before setup. A quick scan can proceed without a project folder.
 
 ## 3. Hand over
 
