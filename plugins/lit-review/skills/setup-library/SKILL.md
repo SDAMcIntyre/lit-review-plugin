@@ -10,7 +10,7 @@ Settings live in `lit-review/library.json` (git-ignored; folder paths and prefer
 Rules:
 
 - Assume nothing about the user's computer. Every folder comes from Zotero's own settings (`detect`) or from the user, and is stored per project. Never write a folder path into a script, a skill file or the key file.
-- `detect` only reads files. Hand it to the user to run in their Terminal (run-search skill, "How to hand over a command"). The exception is when this session runs on their own computer (e.g. Claude Code) and they ask Claude to run it.
+- `detect` only reads files. Use the [command execution check](../run-search/SKILL.md#choose-how-to-run-commands) and run it yourself if the session can access local Zotero settings.
 - Claude may read `lit-review/library_detected.txt` and `lit-review/library.json`.
 
 ## 1. How does the user manage references?
@@ -24,7 +24,7 @@ Ask once (AskUserQuestion when available). Put the likely answer first, marked r
 
 ## 2. Zotero: read its settings
 
-Hand over `python3 lit-review/scripts/library_setup.py detect`, then read `lit-review/library_detected.txt`. Draft the settings from it and show them as one block ("change anything that is wrong - otherwise I'll use this"):
+Run `python3 lit-review/scripts/library_setup.py detect` in the selected mode, then read `lit-review/library_detected.txt`. Draft the settings from it and show them as one block ("change anything that is wrong - otherwise I'll use this"):
 
 - `files`: `linked` if a linked-files base folder is set, or if a file plugin (ZotMoov, Attanger, ZotFile) moves attachments into a folder. Otherwise `stored`.
 - `linked_dir`: the linked-files base folder (or the plugin's destination folder). `storage_dir`: `<data directory>/storage`.
@@ -65,6 +65,6 @@ With a library, PDFs are never copied into the project; Claude reads them where 
 - request access to the linked-files folder (and the storage folder for stored files) with the folder-access tool, when one is available (e.g. `request_directory`), and say why in one sentence: "to read the papers for the summaries without copying them into the project".
 - Note where it is mounted, and pass that location as `--root linked=<mounted path>` (or `storage=`, `folder1=`) to `pdf_to_text.py` and `fetch_pdfs.py --offline`.
 - Linked files that sit outside `linked_dir` are recorded with their full path and cannot be remapped with `--root`; if some are reported as not reachable, ask the user to connect that folder too or add it to `pdf_folders`.
-- Write access is not needed. The user's own Terminal run of `fetch_pdfs.py` saves new PDFs into the library folder.
+- Write access is not needed. `fetch_pdfs.py` needs write access in whichever environment saves PDFs into the library folder.
 
 Report in the standard format (manage-volume `references/status-report.md`), e.g. "**Library: Zotero, linked files in <folder>, new PDFs named like 'Smith et al. - 2023 - Vibration for pain relief'**".

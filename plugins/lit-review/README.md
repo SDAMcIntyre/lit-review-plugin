@@ -33,9 +33,7 @@ file stays wherever you keep it, and one file can serve all your projects. Set i
 - `new "<path>"` - create a key file with empty lines for the lit-review keys, opened in your
   text editor to fill in (`--ask` to type the values in Terminal instead)
 
-Then `python3 lit-review/scripts/check_keys.py --ping`. Only the scripts read the key file,
-and only when YOU run them in your own Terminal: Claude prepares each command and reads the
-results, but never sees key values. See skills/setup-keys/references/getting-keys.md.
+Then run `python3 lit-review/scripts/check_keys.py --ping`. Only the scripts read the key file and their output omits key values. See skills/setup-keys/references/getting-keys.md.
 
 Where your papers live is a separate, per-project setting (`lit-review/library.json`,
 git-ignored): `library_setup.py detect` reads Zotero's own settings, `set` records what you
@@ -43,7 +41,9 @@ confirm. No folder on your computer is hard-coded anywhere.
 
 ## Who runs what
 
-| You run in Terminal (keys / internet / your computer) | Claude runs (offline) |
+With access to the project and any required services, the plugin runs the commands in the code session. Otherwise it can suggest a code session or give a complete block for your Terminal.
+
+| Commands that may need keys, network or local services | Offline commands |
 |---|---|
 | keys_setup.py, check_keys.py, library_setup.py detect | library_setup.py set / show |
 | lit_search.py (counts, samples, downloads) | build_corpus.py without --enrich, prefilter.py, categorise.py |

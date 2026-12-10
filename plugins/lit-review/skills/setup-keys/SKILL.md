@@ -5,7 +5,7 @@ description: Sets up which API key file a lit-review project uses (PubMed/NCBI, 
 
 # Set up the project's API keys
 
-Each project records which key file it uses: `lit-review/.keyfile` holds the file's path (git-ignored). The key file itself stays wherever the user keeps it - often one central file shared by all their projects - and is never copied into the project. The plugin assumes no fixed location. Only the lit-review scripts read the key file, and only when the USER runs them in their own Terminal.
+Each project records which key file it uses: `lit-review/.keyfile` holds the file's path (git-ignored). The key file itself stays wherever the user keeps it - often one central file shared by all their projects - and is never copied into the project. The plugin assumes no fixed location. Only the lit-review scripts read the key file.
 
 ## Rules
 
@@ -13,7 +13,19 @@ Each project records which key file it uses: `lit-review/.keyfile` holds the fil
 - Never ask for access to the folder containing a key file.
 - Never ask the user to type or paste a key into the chat - values are entered only in Terminal (`keys_setup.py new` hides the input). If a key is pasted anyway, do not repeat it; tell the user to put it in the key file and suggest rotating it.
 
-## Workflow (the user runs each command in Terminal from the project folder)
+## Python environment
+
+After copying the project scripts and before the first Python command, check whether Conda is available. If it is installed but absent from the shell path, use its known executable path when available. Run `conda env list --json` and inspect the environment paths for an environment named `lit-review`.
+
+- If the environment exists, verify it with `conda run -n lit-review python -m pip check` and use it for the review scripts.
+- If Conda is available and the environment is missing, create it from the review project with `conda env create -f lit-review/scripts/environment.yml`, then run the same check. In a code session, run these steps yourself. In a session without shell access, offer a code session or provide the setup commands as a complete block.
+- If Conda is unavailable, use an existing Python 3.9+ environment with the packages in `lit-review/scripts/requirements.txt`, or install those packages into an isolated environment. If creation or verification fails, report the reason and resolve it before proceeding.
+
+Older project copies may have the current scripts version but lack `environment.yml`. Copy the packaged file alongside `requirements.txt` if it is missing, without replacing existing files. When the workflow resumes or starts directly at a later step, perform the environment check if it has not yet been done in this session.
+
+## Workflow
+
+Use the [command execution check](../run-search/SKILL.md#choose-how-to-run-commands). In a code session, run discovery, selection and connection checks yourself. Leave entering new values to the user, using their editor or terminal prompt.
 
 1. Make sure the project has the scripts (see "Scripts in the project" below).
 2. If `lit-review/.keyfile` exists, the project is already set up: go to step 5.

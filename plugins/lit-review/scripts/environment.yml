@@ -1,0 +1,10 @@
+name: lit-review
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - pip
+  - poppler
+  - pip:
+      - -r requirements.txt

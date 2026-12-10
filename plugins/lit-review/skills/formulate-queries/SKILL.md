@@ -50,7 +50,7 @@ Valid `db` values: `pubmed`, `scopus`, `wos`, `ieee`. IDs must be unique and fil
 
 ## 5. Test and iterate with hit counts
 
-Hand the user the count command to run in their own Terminal (hand-off mode, see the run-search skill): `python3 lit-review/scripts/lit_search.py --queries lit-review/queries.json --out lit-review/exports --sample 50 --sample-above 1000` (counts all queries, samples the big ones) - then read the counts from `lit-review/exports/search_log.csv`. Make sure `lit-review/scripts/` exists first (setup-keys skill, "Scripts in the project"). Then:
+Run the count command using the [command execution check](../run-search/SKILL.md#choose-how-to-run-commands): `python3 lit-review/scripts/lit_search.py --queries lit-review/queries.json --out lit-review/exports --sample 50 --sample-above 1000` (counts all queries, samples the big ones) - then read the counts from `lit-review/exports/search_log.csv`. Make sure `lit-review/scripts/` exists first (setup-keys skill, "Scripts in the project"). Then:
 
 - Check the known key papers are retrievable (search their titles/DOIs in the same database).
 - Report the counts with the estimated corpus size and what it means in screening effort. If a check-in point is passed (manage-volume skill, `references/defaults.md`), follow that skill: usually precision samples of the big queries, a category breakdown of the samples, and a variant sweep with recall checks - all Terminal work bundled into as few commands as possible. Never narrow silently.

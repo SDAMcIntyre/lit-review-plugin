@@ -6,7 +6,7 @@ retrieval, appraisal and summaries. Counts and decisions are reported at each st
 next one starts.
 
 Query design, screening, appraisal and summaries are done in the chat session. Database and API
-calls are done by Python scripts that you run in your own Terminal. The plugin does not use the
+calls are done by Python scripts. The plugin runs them in a code session with the necessary access or gives you commands for your Terminal. The plugin does not use the
 Anthropic or OpenAI API, so it needs no API key or billing beyond a Claude or ChatGPT plan.
 
 ## What it does
@@ -29,14 +29,19 @@ screening decisions, claims, summaries), so the review can be continued across s
 checked, and reported.
 
 See [`plugins/lit-review/README.md`](plugins/lit-review/README.md) for the full skill list,
-which commands you run and which run in the chat session, and the files each step creates.
+how the plugin chooses where commands run, and the files each step creates.
 
 ## What you need
 
 - **Claude** (desktop app or Claude Code) or **Codex** (ChatGPT desktop app or Codex CLI).
-- **Python 3.9 or later** with a few packages:
-  `python3 -m pip install -r lit-review/scripts/requirements.txt` (the scripts are copied
-  into your project, and the exact command is given at that step).
+- **Python**: in a code session with Conda available, setup checks for the dedicated
+  `lit-review` environment and creates it if missing. To create it manually from the repository root, use
+  `conda env create -f plugins/lit-review/scripts/environment.yml`. Once the scripts are
+  copied to a review project, the same specification is at `lit-review/scripts/environment.yml`.
+  Run commands with `conda run -n lit-review python …`, or activate the environment first.
+  For an existing Python 3.9+ environment, install the Python packages with
+  `python3 -m pip install -r lit-review/scripts/requirements.txt`. The Conda environment also
+  includes Poppler for PDF extraction.
 - **An email address**, which is the only required setting. It lets you use PubMed, CrossRef,
   OpenAlex and Unpaywall politely.
 - **Optional API keys** for more sources: Scopus/ScienceDirect (Elsevier), Web of Science
@@ -96,8 +101,7 @@ key file and library settings).
 ## Keys and data
 
 - API keys are not stored in the plugin or in the project. Each project records only the path
-  of a key file you choose. The key file is read only by the scripts you run in your Terminal;
-  the chat session writes the commands and reads their output, not the key values.
+  of a key file you choose. Only the scripts read key values. The session uses the scripts’ output, which omits key values.
 - In your project, the setup scripts add a `lit-review/.gitignore` that keeps the key-file
   pointer and your library settings out of Git. Key files you create get owner-only permissions
   on macOS and Linux.

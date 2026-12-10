@@ -8,6 +8,8 @@ description: Front door of the lit-review workflow. Use whenever the user wants 
 The user wants the literature on a topic. This skill decides where to start and hands over to the
 step skills. It does no searching itself.
 
+For a full review, apply the [command execution check](../run-search/SKILL.md#choose-how-to-run-commands) before setup or any search command.
+
 ## 1. Check whether a review is already underway
 
 The workflow keeps its files in `lit-review/` inside the project folder.

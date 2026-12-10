@@ -1,8 +1,7 @@
 # Volume strategies - how to
 
 All paths are relative to the project root; scripts are in `lit-review/scripts/`.
-Commands marked **(user)** use keys/internet and are handed to the user to run in
-Terminal (see the run-search skill); the others Claude runs.
+Commands marked **(network)** use keys or the internet. Follow the [command execution check](../../run-search/SKILL.md#choose-how-to-run-commands). The other commands run offline.
 
 ## H. Categories
 
@@ -31,7 +30,7 @@ Categories also help later: they make natural sections for the synthesis, and a 
      {"id": "A-S1~ti-pain~recall", "db": "scopus", "query": "(<variant>) AND DOI(10.1/x OR 10.2/y)", "note": "recall: 2 known papers"}
    ]
    ```
-2. **(user)** `python3 lit-review/scripts/lit_search.py --queries lit-review/query_variants.json --out lit-review/exports/_variants --count-only`
+2. **(network)** `python3 lit-review/scripts/lit_search.py --queries lit-review/query_variants.json --out lit-review/exports/_variants --count-only`
 3. Read `lit-review/exports/_variants/search_log.csv`; tabulate per variant: hits, % reduction vs baseline, recall hits / known papers.
 4. Propose the best single change or combination as a before/after pair (full strings as wrapping text, counts, rationale, recall result). Only after approval, put the new query into `queries.json` under a new id (never edit an already-run query in place) and note it in the protocol.
 
@@ -53,7 +52,7 @@ Reduction levers, in order of usual recall cost (lowest first):
 
 ## B. Precision sampling
 
-1. **(user)** `python3 lit-review/scripts/lit_search.py --queries lit-review/queries.json --out lit-review/exports --sample 50 --sample-above 1000` - counts every query and samples only the big ones, in one run (usually already done in the run-search count step). Records land in `lit-review/exports/_samples/` (spread across the whole result list, not just the top).
+1. **(network)** `python3 lit-review/scripts/lit_search.py --queries lit-review/queries.json --out lit-review/exports --sample 50 --sample-above 1000` - counts every query and samples only the big ones, in one run (usually already done in the run-search count step). Records land in `lit-review/exports/_samples/` (spread across the whole result list, not just the top).
 2. `python3 lit-review/scripts/build_corpus.py lit-review/exports/_samples --out lit-review/samples.csv` (offline, no --enrich; PubMed/IEEE samples have abstracts, WoS none).
 3. Title-screen it with `rank_helper.py export lit-review/samples.csv --stage title --batch-size 150 --out lit-review/rank_batches/samples`, score, `apply --stage title`.
 4. `python3 lit-review/scripts/rank_helper.py by-source lit-review/samples.csv --stage title --count-mid` -> precision per query. Projected relevant per query = hits x precision. With 50 records the estimate is rough (about +/-14 percentage points at 50%); say so.

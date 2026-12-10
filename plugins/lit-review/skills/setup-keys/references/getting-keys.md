@@ -17,7 +17,7 @@ Folder locations (Zotero storage, linked-files folder, other PDF folders) are no
 found or asked during library setup and stored per project in `lit-review/library.json`.
 
 ## Network
-The scripts that use keys run in your own Terminal, so they use your normal network.
+The scripts use the network available to the code session or terminal running them. Use a session with access to your institutional network or VPN when a database requires it.
 Scopus, Web of Science and Elsevier full text usually need the campus network or VPN.
 If your computer sits behind a restrictive firewall, these domains must be reachable:
 eutils.ncbi.nlm.nih.gov, api.elsevier.com, api.clarivate.com, ieeexploreapi.ieee.org,
