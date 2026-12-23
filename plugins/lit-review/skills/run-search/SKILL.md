@@ -16,6 +16,13 @@ Follow the [Python environment check](../setup-keys/SKILL.md#python-environment)
 
 Only the scripts may read credential values. Never open, print, copy or ask the user to paste a key file or an environment file in chat. Existing scope and approval decisions still apply, including before a large download or an import into Zotero.
 
+### Steps that can run at the same time
+
+In a code session, run steps at the same time when neither needs the other's output and they do not write to the same files. Do not ask first; say in one line what is running. Check each step's exit status and outputs separately: if one fails, report it and let the other finish.
+
+- **PDF retrieval and citation chasing** can run together once `shortlist.csv` exists and the user has agreed to the chase and its forward filter. Both only read `shortlist.csv`; retrieval writes to `pdfs/` and the user's library, the chase to `exports/`. Do not rebuild the corpus or refresh the shortlist until both have finished. If the chase adds papers to the shortlist, run retrieval again: it looks only for PDFs it does not have yet.
+- Keep steps in order when one feeds the next (search, corpus, screening, shortlist), and never run two copies of the same script on the same output folder.
+
 ## How to hand over a command
 
 - Give one copy-paste block that starts with `cd "<project path on the user's computer>"` (the real path, quoted - it often contains spaces), then the command(s). Add the environment activation first if the project uses one (e.g. `conda activate <env>`; check the project's CLAUDE.md/README).

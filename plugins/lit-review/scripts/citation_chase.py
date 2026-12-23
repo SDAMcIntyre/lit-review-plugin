@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Citation chasing (backward + forward) from the shortlist via OpenAlex (run by the user).
+"""Citation chasing (backward + forward) from the shortlist via OpenAlex.
 
 Backward: all references of the seed papers; keeps works cited by at least --min-cites seeds.
 Forward:  all works citing the seeds; keeps those matching the project's filter

@@ -15,7 +15,7 @@ Scripts: the project copy in `lit-review/scripts/` (if missing or outdated, copy
 
 **Library first.** If `lit-review/library.json` does not exist, run the setup-library skill before anything else. With a library, PDFs are kept once, in the library: the project records only where each one is, and no copies are made in `lit-review/pdfs/`. Without a library (`manager: none`), PDFs go to `lit-review/pdfs/<id>.pdf`.
 
-Use the [command execution check](../run-search/SKILL.md#choose-how-to-run-commands) for PDF retrieval, including commands that need network, local library or browser access. For offline retrieval, use the mounted library path if needed (`--root linked=<mounted path>`).
+Use the [command execution check](../run-search/SKILL.md#choose-how-to-run-commands) for PDF retrieval, including commands that need network, local library or browser access. For offline retrieval, use the mounted library path if needed (`--root linked=<mounted path>`). Automatic retrieval can run [at the same time as citation chasing](../run-search/SKILL.md#steps-that-can-run-at-the-same-time).
 
 Only legal routes: the user's library, open access, the user's institutional subscriptions, or the user downloading themselves. Never use shadow libraries (Sci-Hub, LibGen, Anna's Archive etc.), never bypass paywalls, and never bulk-crawl publisher sites - the scripts do not download from publisher pages.
 
@@ -38,13 +38,17 @@ Per record, in this order, stopping at the first real PDF:
 
 Records marked as conference/meeting abstracts at screening (`record_format` = abstract-only, rank-relevance skill) are not looked for; they are listed at the end of `missing_pdfs.md`. `--include-abstracts` looks for them anyway.
 
-Downloaded files are checked to be real PDFs. They are saved into the linked-files folder with the user's naming scheme when `save_into_library` is on, otherwise to `lit-review/pdfs/<id>.pdf`. Options: `--sources zotero library` to restrict, `--retry-missing` to re-ask sources that already said no (e.g. after connecting the VPN), `--limit N` for a test run, `--root NAME=PATH` when a library folder is mounted elsewhere.
+Downloaded files are checked to be real PDFs. With Zotero configured, a new PDF that needs importing stays in `lit-review/pdfs/<id>.pdf` as a staged file, including downloads from a browser or other fallback. Use the Zotero handoff below to file it. Options: `--sources zotero library` to restrict, `--retry-missing` to re-ask sources that already said no (e.g. after connecting the VPN), `--limit N` for a test run, `--root NAME=PATH` when a library folder is mounted elsewhere.
 
 Other publisher APIs (IEEE, Wiley TDM, Springer Nature) give only open-access PDFs or need separate text-and-data-mining agreements; do not attempt them unless the user has such access set up.
 
-When the user says it has finished, read `lit-review/pdfs/pdf_status.csv` and report in the standard format (manage-volume `references/status-report.md`): found per source, how many were already in the library, new files saved, missing.
+After retrieval, read `lit-review/pdfs/pdf_status.csv` and continue to the Zotero handoff for pending PDFs when Zotero is configured. In the status report (manage-volume `references/status-report.md`), give separate counts for verified Zotero attachments, downloaded PDFs pending filing, and missing PDFs. Include any filing blocker and the next action.
 
 ## 2. Get the new items into Zotero
+
+The filing step is complete for a PDF when a Zotero re-check finds a readable attachment on the matching item and confirms the item is in the intended collection, if configured. Match by DOI or exact title. `status=found` only establishes PDF availability. Found rows with `in_library=import`, `attach`, `unattached`, `no` or unknown membership still need reconciliation, including files staged by another retrieval method. Check Zotero for an existing item before creating one. Attach to the existing item when present.
+
+Before importing, verify that the collection selected in Zotero matches `library.json`. Use the push or manual route below for the records in scope. For a PDF-only filing request, restrict the import input to records with PDFs. The push and ordinary RIS routes can also import metadata-only items, which belong in a separate import when requested. Re-check the attachments after filing. If the collection or attachments cannot be verified, keep the staged files, report how many remain pending and say what is needed to finish.
 
 Do not use Zotero's Add Item by Identifier (the magic wand): its box is single-line, so a pasted list only takes the first DOI (seen twice). And do not point an import's `L1` link at a PDF that is already inside the linked-files folder: Zotero copies it again as a second, renamed file (seen with Zotero 7 and 10.0.4). So new downloads for papers Zotero does not have are always kept in `lit-review/pdfs/` (staged) until Zotero has imported them, even with `save_into_library` on; the next run finds Zotero's copy and deletes the staged one. If an earlier version saved files into the linked folder and Zotero then made its own copies, the run lists those leftover copies ("have a second copy made by Zotero") - tell the user to check and delete them; never delete them yourself.
 

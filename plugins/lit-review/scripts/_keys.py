@@ -1,6 +1,6 @@
 """Shared API-key loader for the lit-review scripts.
 
-Each project says which key file it uses. keys_setup.py (run by the user) writes the
+Each project says which key file it uses. keys_setup.py writes the
 file's path into lit-review/.keyfile next to this scripts folder. The key file itself
 lives wherever the user keeps it - it is never copied into the project.
 

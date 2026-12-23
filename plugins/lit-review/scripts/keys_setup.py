@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Choose, create or check the API key file this project uses (run by the user in Terminal).
+"""Choose, create or check the API key file this project uses.
 
 The key file stays wherever you keep it; this project only remembers its path, in
 lit-review/.keyfile (git-ignored). Key VALUES are never printed - only key names.

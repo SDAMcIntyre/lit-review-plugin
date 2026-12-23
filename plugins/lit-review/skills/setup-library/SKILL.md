@@ -34,10 +34,10 @@ Run `python3 lit-review/scripts/library_setup.py detect` in the selected mode, t
   - `local-api` if the local API is enabled. This needs Zotero running, and in Zotero 7 the setting "Allow other applications on this computer to communicate with Zotero" under Settings > Advanced.
   - `web-api` if the key file has `ZOTERO_API_KEY` and `ZOTERO_USER_ID`/`ZOTERO_GROUP_ID`.
   - `none` otherwise. Items are then matched only by the file names in the folders, and the import file cannot skip items that are already in the library.
-- `collection`: propose "Lit review - <short project title>".
+- Choosing Zotero sets both the first place to look for PDFs and the destination for newly retrieved PDFs. Record the intended `collection` (propose "Lit review - <short project title>") and use it to verify the filing destination.
 - `save_into_library`:
-  - Recommend `true` for linked setups. New PDFs are then saved into the linked-files folder with the user's naming scheme, and `zotero_import.ris` links to them.
-  - For stored setups it stays `false`. New PDFs go to `lit-review/pdfs/`, and the user imports them with "copy files to the Zotero storage folder".
+  - Recommend `true` for linked setups and keep it `false` for stored setups. This setting controls file placement. A PDF is filed in Zotero once it is attached to the matching item.
+  - Stage new PDFs that need importing in `lit-review/pdfs/` so Zotero can file them using its own storage and naming settings. Follow [the Zotero handoff](../retrieve-pdfs/SKILL.md#2-get-the-new-items-into-zotero) for both storage modes.
 
 After recording (step 5), `show` prints an example file name for `naming`: compare it with a few real file names in the user's folder and correct it with `set` if it differs.
 

@@ -9,7 +9,7 @@ Database searches miss papers that use other words, older papers and papers in j
 
 Script: `lit-review/scripts/citation_chase.py` (if missing or outdated, copy the scripts as described in the setup-keys skill, "Scripts in the project"). It uses the internet (OpenAlex, with `EMAIL` and the optional `OPENALEX_API_KEY` from the key file), so apply the [command execution check](../run-search/SKILL.md#choose-how-to-run-commands). Write the filter, then read the outputs.
 
-When: after rank-relevance has produced `lit-review/shortlist.csv`, before retrieve-pdfs. Offer it once per review, in the rank-relevance report ("chase citations from these 54 papers? it finds relevant papers the database searches missed"). For systematic reviews it is expected - recommend it.
+When: after rank-relevance has produced `lit-review/shortlist.csv`, before retrieve-pdfs or [at the same time](../run-search/SKILL.md#steps-that-can-run-at-the-same-time). Offer it once per review, in the rank-relevance report ("chase citations from these 54 papers? it finds relevant papers the database searches missed"). For systematic reviews it is expected - recommend it.
 
 ## 1. Forward filter
 
